@@ -378,6 +378,13 @@ final class Ace_Ads_Creative {
         if ( '' !== self::skin_html() ) {
             $classes[] = 'ace-ads-has-skin';
         }
+        // A setup is being previewed (demo link or preview): themes can scope preview-only layout to it.
+        if ( self::$setup ) {
+            $classes[] = 'ace-ads-setup-active';
+            if ( ! empty( self::$setup['id'] ) ) {
+                $classes[] = 'ace-ads-setup-' . sanitize_html_class( (string) self::$setup['id'] );
+            }
+        }
         return $classes;
     }
 

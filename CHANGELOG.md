@@ -2,6 +2,10 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.9.3
+
+- While a setup is previewed (demo link or preview) the page carries ace-ads-setup-active and ace-ads-setup-<id> body classes, so a theme can preview layout changes behind the same link without publishing them.
+
 ## 0.9.2
 
 - Run behind: the strip over the ad (the breadcrumbs, say) sits on a soft 50% white blurred band and keeps its own text colours; dark mode uses a dark band.
