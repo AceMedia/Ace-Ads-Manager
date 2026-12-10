@@ -52,7 +52,7 @@ final class Ace_Ads_Creative {
         add_filter( 'render_block', [ __CLASS__, 'after_header' ], 20, 2 );
         add_filter( 'render_block_core/columns', [ __CLASS__, 'into_main_column' ], 20, 2 );
         add_filter( 'render_block_core/query-pagination', [ __CLASS__, 'above_load_more' ], 20, 2 );
-        add_filter( 'the_content', [ __CLASS__, 'above_read_next' ], 31 ); // After Load More's own (30).
+        add_filter( 'the_content', [ __CLASS__, 'above_read_next' ], 999 ); // Last, so nothing else lands between the ad and Read next.
         add_filter( 'body_class', [ __CLASS__, 'body_class' ] );
         add_action( 'wp_body_open', [ __CLASS__, 'print_skin' ], 5 );
         add_action( 'wp_body_open', [ __CLASS__, 'print_strip' ], 6 );
