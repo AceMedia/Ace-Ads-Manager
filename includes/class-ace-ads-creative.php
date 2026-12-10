@@ -548,8 +548,16 @@ JS;
         }
         $at = strpos( (string) $content, '<nav class="lm-read-next"' );
         $slot = sanitize_key( (string) Ace_Ads_Manager_Settings::get( 'load_more_slot', '' ) );
-        if ( false === $at || '' === $slot ) {
+        if ( '' === $slot ) {
             return $content;
+        }
+        if ( false === $at ) {
+            // Older Load More (no Read next block): it still loads the next post after the article,
+            // so the slot closes the article instead.
+            if ( ! function_exists( 'query_pagination_render_block' ) || ! is_singular( 'post' ) ) {
+                return $content;
+            }
+            $at = strlen( (string) $content );
         }
         $done = true;
         $ad   = self::slot( $slot );
