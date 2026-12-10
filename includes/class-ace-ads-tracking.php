@@ -133,6 +133,9 @@ final class Ace_Ads_Tracking {
     // ---------------------------------------------------------------- front end
 
     public function enqueue(): void {
+        if ( ! Ace_Ads_Manager::has_work() ) {
+            return; // Nothing published and no preview: add nothing to the page.
+        }
         wp_enqueue_style( 'ace-ads', ACE_ADS_URL . 'assets/css/ads.css', [], ACE_ADS_VERSION );
 
         if ( ! Ace_Ads_Manager_Settings::get( 'track_impressions', 1 ) && ! Ace_Ads_Manager_Settings::get( 'track_clicks', 1 ) ) {

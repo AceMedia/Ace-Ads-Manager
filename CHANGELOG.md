@@ -2,6 +2,9 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.7.7 - 10 December 2026
+- Dormant until needed: with no published ad and no preview or demo link open, the plugin adds no stylesheet or script and does no slot work on the front end.
+
 ## 0.7.6 - 10 December 2026
 - Fix: an in-content ad whose own content runs through the_content no longer re-injects itself (the page recursed until PHP gave up).
 

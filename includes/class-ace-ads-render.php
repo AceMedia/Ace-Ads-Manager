@@ -75,6 +75,9 @@ final class Ace_Ads_Render {
         if ( null !== $preview ) {
             return $preview;
         }
+        if ( ! Ace_Ads_Manager::has_work() ) {
+            return (string) apply_filters( 'ace_ads_empty_slot', '', $slot, [] );
+        }
         $context = self::context_for( $slot, $block_context );
         if ( $ad_id ) {
             $resolved = Ace_Ads_Manager::is_live( $ad_id ) ? [ 'ad_id' => $ad_id, 'rule' => [], 'index' => -1 ] : null;
@@ -165,6 +168,9 @@ final class Ace_Ads_Render {
     }
 
     private function inject_once( string $content ): string {
+        if ( ! Ace_Ads_Manager::has_work() ) {
+            return $content;
+        }
         $types = (array) Ace_Ads_Manager_Settings::get( 'in_content_post_types', [] );
         if ( ! in_array( get_post_type(), $types, true ) || ! isset( Ace_Ads_Manager::slots()['in-content'] ) ) {
             return $content;

@@ -257,6 +257,21 @@ final class Ace_Ads_Manager {
     /**
      * Is an ad live right now (published and inside its date window)?
      */
+    /**
+     * Whether ads can show on this request at all: a published ad exists, or a preview or demo
+     * link is open. When neither, the plugin stays dormant on the front end (no stylesheet,
+     * no script, no slot work), so installing it changes nothing for visitors.
+     */
+    public static function has_work(): bool {
+        static $work = null;
+        if ( null === $work ) {
+            $counts = wp_count_posts( self::POST_TYPE );
+            $work   = ( isset( $counts->publish ) && (int) $counts->publish > 0 ) || null !== Ace_Ads_Creative::active_setup();
+            $work   = (bool) apply_filters( 'ace_ads_has_work', $work );
+        }
+        return $work;
+    }
+
     public static function is_live( int $ad_id, ?int $now = null ): bool {
         if ( 'publish' !== get_post_status( $ad_id ) ) {
             return false;
