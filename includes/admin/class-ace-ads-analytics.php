@@ -85,14 +85,15 @@ final class Ace_Ads_Analytics {
     /** Clicks per ad and link (the whole-ad link or a link inside the ad's blocks). */
     public static function by_link( array $f, int $limit = 50 ): array {
         global $wpdb;
-        $sql = 'SELECT ad_id, link_url, COUNT(*) clicks FROM ' . Ace_Ads_Tracking::events_table() . " WHERE event = 'click' AND created_at BETWEEN %s AND %s";
+        // Grouped by a hash so destinations differing only in case or query are kept apart.
+        $sql = 'SELECT ad_id, MIN(link_url) link_url, COUNT(*) clicks FROM ' . Ace_Ads_Tracking::events_table() . " WHERE event = 'click' AND created_at BETWEEN %s AND %s";
         $args = [ get_gmt_from_date( $f['from'] . ' 00:00:00' ), get_gmt_from_date( $f['to'] . ' 23:59:59' ) ];
         if ( $f['ad'] ) {
             $sql   .= ' AND ad_id = %d';
             $args[] = (int) $f['ad'];
         }
         $args[] = $limit;
-        return (array) $wpdb->get_results( $wpdb->prepare( $sql . ' GROUP BY ad_id, link_url ORDER BY clicks DESC LIMIT %d', $args ), ARRAY_A );
+        return (array) $wpdb->get_results( $wpdb->prepare( $sql . ' GROUP BY ad_id, MD5(link_url) ORDER BY clicks DESC LIMIT %d', $args ), ARRAY_A );
     }
 
     public static function rate( int $part, int $whole ): string {

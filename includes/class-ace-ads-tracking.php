@@ -86,7 +86,7 @@ final class Ace_Ads_Tracking {
             referer_host varchar(191) NOT NULL DEFAULT '',
             visitor varchar(40) NOT NULL DEFAULT '',
             pageview varchar(32) NOT NULL DEFAULT '',
-            link_url varchar(255) NOT NULL DEFAULT '',
+            link_url text NOT NULL,
             created_at datetime NOT NULL,
             PRIMARY KEY  (id),
             UNIQUE KEY dedupe (pageview, ad_id, slot, event),
@@ -123,7 +123,9 @@ final class Ace_Ads_Tracking {
 
         $ok = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $events ) ) === $events
             && $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $rate ) ) === $rate
-            && $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $daily ) ) === $daily;
+            && $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $daily ) ) === $daily
+            // Every column inserts write to must exist, or the version would claim an upgrade that failed.
+            && null !== $wpdb->get_var( "SHOW COLUMNS FROM {$events} LIKE 'link_url'" );
         if ( $ok ) {
             update_option( 'ace_ads_db_version', self::DB_VERSION, false );
         } else {
@@ -230,7 +232,7 @@ final class Ace_Ads_Tracking {
                 'slot'       => substr( sanitize_key( (string) ( $raw['slot'] ?? '' ) ), 0, 64 ),
                 'rule_index' => isset( $raw['rule'] ) && '' !== $raw['rule'] ? max( -1, (int) $raw['rule'] ) : -1,
                 // Which link was clicked: the whole-ad link or one inside the ad's blocks.
-                'link_url'   => 'click' === $event && is_scalar( $raw['link'] ?? null ) ? substr( esc_url_raw( (string) $raw['link'], [ 'http', 'https' ] ), 0, 255 ) : '',
+                'link_url'   => 'click' === $event && is_scalar( $raw['link'] ?? null ) ? substr( esc_url_raw( (string) $raw['link'], [ 'http', 'https', 'mailto', 'tel' ] ), 0, 2000 ) : '',
             ];
             if ( self::record( $row ) ) {
                 $stored++;

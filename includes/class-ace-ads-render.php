@@ -134,7 +134,7 @@ final class Ace_Ads_Render {
         }
         $html .= '<div class="ace-ad__body">';
         $html .= '<h3 class="ace-ad__title">' . esc_html( get_the_title( $ad ) ) . '</h3>';
-        $html .= '<div class="ace-ad__copy">' . wp_kses_post( $copy ) . '</div>';
+        $html .= '<div class="ace-ad__copy">' . Ace_Ads_Creative::mark_links( wp_kses_post( $copy ), $rel, $target ) . '</div>';
         if ( $code ) {
             $html .= '<p class="ace-ad__code">' . esc_html__( 'Code:', 'ace-ads-manager' ) . ' <strong>' . esc_html( $code ) . '</strong></p>';
         }

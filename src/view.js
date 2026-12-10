@@ -33,13 +33,15 @@
 		if ( ! queue.length ) {
 			return;
 		}
-		const payload = JSON.stringify( { ...base(), events: queue.splice( 0, 50 ) } );
-		try {
-			if ( navigator.sendBeacon && navigator.sendBeacon( cfg.endpoint, new Blob( [ payload ], { type: 'application/json' } ) ) ) {
-				return;
-			}
-			fetch( cfg.endpoint, { method: 'POST', body: payload, headers: { 'Content-Type': 'application/json' }, keepalive: true, credentials: 'omit' } );
-		} catch ( e ) {}
+		// The endpoint takes up to 50 events per request; send the rest in further batches.
+		while ( queue.length ) {
+			const payload = JSON.stringify( { ...base(), events: queue.splice( 0, 50 ) } );
+			try {
+				if ( ! ( navigator.sendBeacon && navigator.sendBeacon( cfg.endpoint, new Blob( [ payload ], { type: 'application/json' } ) ) ) ) {
+					fetch( cfg.endpoint, { method: 'POST', body: payload, headers: { 'Content-Type': 'application/json' }, keepalive: true, credentials: 'omit' } );
+				}
+			} catch ( e ) {}
+		}
 	}
 
 	function push( event, ad, immediate, link ) {
@@ -64,10 +66,6 @@
 	const observer = 'IntersectionObserver' in window ? new IntersectionObserver( ( entries ) => {
 		entries.forEach( ( entry ) => {
 			const ad = entry.target;
-			if ( entry.isIntersecting && ad.dataset.aceHidden ) {
-				delete ad.dataset.aceHidden;
-				push( 'impression', ad, false );
-			}
 			if ( entry.isIntersecting && entry.intersectionRatio >= 0.5 ) {
 				if ( ! timers.has( ad ) ) {
 					timers.set( ad, setTimeout( () => {
@@ -82,6 +80,17 @@
 		} );
 	}, { threshold: [ 0, 0.5, 1 ] } ) : null;
 
+	// Ads rendered hidden (the slim half of a collapsible ad) count an impression when they are
+	// shown, wherever they are on the page, like an ad that was shown from the start.
+	const revealer = 'ResizeObserver' in window ? new ResizeObserver( ( entries ) => {
+		entries.forEach( ( entry ) => {
+			if ( isShown( entry.target ) ) {
+				revealer.unobserve( entry.target );
+				push( 'impression', entry.target, false );
+			}
+		} );
+	} ) : null;
+
 	function isShown( el ) {
 		return !! ( el.offsetWidth || el.offsetHeight || el.getClientRects().length );
 	}
@@ -94,10 +103,10 @@
 		if ( cfg.impressions ) {
 			// An ad that is rendered but hidden (e.g. the slim half of a collapsible ad) only
 			// counts once it is shown; the observer below records it then.
-			if ( isShown( ad ) ) {
+			if ( isShown( ad ) || ! revealer ) {
 				push( 'impression', ad, false );
 			} else {
-				ad.dataset.aceHidden = '1';
+				revealer.observe( ad ); // Counted the moment it gets a size, on screen or not.
 			}
 			if ( observer ) {
 				observer.observe( ad );
@@ -106,7 +115,11 @@
 	}
 
 	function scan( root ) {
-		( root || document ).querySelectorAll( '.ace-ad[data-ace-ad]' ).forEach( track );
+		const el = root || document;
+		if ( el.matches && el.matches( '.ace-ad[data-ace-ad]' ) ) {
+			track( el );
+		}
+		el.querySelectorAll( '.ace-ad[data-ace-ad]' ).forEach( track );
 	}
 
 	if ( cfg.clicks ) {

@@ -148,7 +148,7 @@ final class Ace_Ads_Creative {
      * links stay nofollow sponsored unless the ad says otherwise), same new-tab choice. Links that
      * stay on the page (#anchors, javascript:) are left alone.
      */
-    private static function mark_links( string $html, string $rel, string $target ): string {
+    public static function mark_links( string $html, string $rel, string $target ): string {
         if ( false === stripos( $html, '<a' ) ) {
             return $html;
         }
@@ -707,14 +707,36 @@ final class Ace_Ads_Creative {
     }
 
     /** A signed demo link for a setup: works for anyone, uncached, until it expires. */
+    const DEMO_LINKS_OPTION = 'ace_ads_demo_links';
+
+    /**
+     * A short demo link for a setup that works for anyone until it expires, e.g.
+     * `/?ad-demo=xmas-full-takeover-k3f9q2`: a readable name plus a random part, stored on the
+     * site (the token holds no setup data, so it cannot be edited into another setup).
+     */
     public static function demo_url( array $setup, string $url = '', int $ttl = WEEK_IN_SECONDS ): string {
-        $payload = self::encode_setup( self::sanitise_setup( $setup ) );
-        $expires = time() + max( 60, $ttl );
-        return add_query_arg( [
-            'ace_ads_demo'    => $payload,
-            'ace_ads_expires' => $expires,
-            'ace_ads_sig'     => self::sign( $payload, $expires ),
-        ], $url ?: home_url( '/' ) );
+        $setup = self::sanitise_setup( $setup );
+        $links = self::demo_links();
+        $name  = sanitize_title( '' !== $setup['id'] ? $setup['id'] : ( '' !== $setup['name'] ? $setup['name'] : 'ad-demo' ) );
+        $name  = trim( substr( $name, 0, 40 ), '-' ) ?: 'ad-demo';
+        do {
+            $token = $name . '-' . strtolower( wp_generate_password( 6, false ) );
+        } while ( isset( $links[ $token ] ) );
+        $links[ $token ] = [ 'setup' => $setup, 'expires' => time() + max( 60, $ttl ) ];
+        update_option( self::DEMO_LINKS_OPTION, $links, false );
+        return add_query_arg( 'ad-demo', $token, $url ?: home_url( '/' ) );
+    }
+
+    /** Stored demo links (token => [ setup, expires ]), expired ones dropped. */
+    public static function demo_links(): array {
+        $links = (array) get_option( self::DEMO_LINKS_OPTION, [] );
+        $live  = array_filter( $links, static function ( $link ) {
+            return is_array( $link ) && (int) ( $link['expires'] ?? 0 ) >= time();
+        } );
+        if ( count( $live ) !== count( $links ) ) {
+            update_option( self::DEMO_LINKS_OPTION, $live, false );
+        }
+        return $live;
     }
 
     /** A preview link for a setup for signed-in editors: no expiry, needs edit_posts. */
@@ -752,7 +774,11 @@ final class Ace_Ads_Creative {
         $sig     = sanitize_key( self::query( 'ace_ads_sig' ) );
         $editor  = current_user_can( 'edit_others_posts' ); // Unsigned previews show other people's drafts.
 
-        if ( '' !== self::query( 'ace_ads_demo' ) ) {
+        $short = sanitize_title( self::query( 'ad-demo' ) );
+        if ( '' !== $short ) {
+            $link  = self::demo_links()[ $short ] ?? null;
+            $setup = is_array( $link ) ? self::sanitise_setup( $link['setup'] ?? [] ) : null;
+        } elseif ( '' !== self::query( 'ace_ads_demo' ) ) {
             $payload = preg_replace( '/[^A-Za-z0-9_-]/', '', self::query( 'ace_ads_demo' ) );
             $signed  = $expires >= time() && hash_equals( self::sign( $payload, $expires ), $sig );
             if ( $signed || $editor ) {

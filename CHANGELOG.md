@@ -2,6 +2,15 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.8.2 - 10 December 2026
+- Short demo links: `?ad-demo=<setup-name>-<random>` stored on the site with their expiry, instead of the setup encoded in the URL. Older long links keep working until they expire.
+
+## 0.8.1 - 10 December 2026
+- Links inside creatives use the standard pass-through pattern: the whole-ad link lies underneath and the creative lets clicks through except on its own links and buttons, so links in animated or positioned parts work and nothing is repositioned.
+- Clicked links are stored in full (text column, mailto and tel kept) and grouped exactly in Analytics; the upgrade is only recorded once the new column exists.
+- Card-format ads mark their links like creatives; ads inserted directly into the page are tracked; queued events beyond 50 are sent in further batches; hidden ads count when shown, on screen or not.
+- The main-column header slot no longer assumes a theme's column padding; the theme pulls it flush.
+
 ## 0.8.0 - 10 December 2026
 - Links inside an HTML creative's blocks (buttons, linked images, text links) can be clicked: they sit above the whole-ad link, take the ad's rel (nofollow sponsored by default) and new-tab setting, and are tracked.
 - Clicks record which link was followed (new link_url column); Analytics has a Clicks by link table.

@@ -391,29 +391,35 @@ html.ace-ads-no-snow .ace-ads-snow-canvas {
 	> .ace-ad-collapsible { margin-block: 0; }
 }
 
-// Header slot in the main column: edge to edge across the main panel and flush with what is
-// above it, cancelling the column's own padding (theme variable --pp-main-inset when present).
+// Header slot in the main column: the first thing in the main column, level with the sidebar.
+// Themes that pad their columns can pull it flush (see the theme's own ad styles).
 .ace-ads-below-header--column {
-	margin: -1rem calc(-1 * var(--pp-main-inset, 0px)) 1rem !important;
-
-	@media (max-width: 1024px) {
-		margin: -24px -16px 1rem !important;
-	}
-
-	// Phones and small tablets show tabs above the columns: sit under them, not over them.
-	@media (max-width: 781px) {
-		margin-top: 0 !important;
-	}
-
-	// Between phone and tablet the columns keep 24px of top padding under the tabs.
-	@media (min-width: 601px) and (max-width: 781px) {
-		margin-top: -24px !important;
-	}
+	margin: 0 0 1rem !important;
 }
 
-// Links inside a creative's blocks sit above the whole-ad link, so each one can be clicked
-// (and is tracked as itself); the rest of the creative still clicks through to the ad link.
-.ace-ad--image-creative .ace-ad__creative a {
-	position: relative;
-	z-index: 11;
+// Links inside a creative: the whole-ad link lies underneath the creative, and the creative lets
+// clicks pass through to it, except on its own links and buttons, which catch their clicks. No
+// z-index race, so links inside animated or positioned parts work too, and nothing is
+// repositioned.
+.ace-ad--image-creative {
+	> .ace-ad__creative {
+		position: relative;
+		z-index: 1;
+		pointer-events: none;
+
+		:is(a[href], button, input, select, textarea, label, summary, [tabindex]:not([tabindex="-1"])) {
+			pointer-events: auto;
+		}
+	}
+
+	> .ace-ad__creative-link {
+		z-index: 0;
+	}
+
+	// The focus ring belongs to the whole ad, since the link itself sits underneath.
+	&:has(> .ace-ad__creative-link:focus-visible) {
+		outline: 3px solid #fff;
+		outline-offset: -3px;
+		box-shadow: inset 0 0 0 6px #000;
+	}
 }
