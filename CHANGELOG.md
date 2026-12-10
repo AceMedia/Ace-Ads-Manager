@@ -2,6 +2,9 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.6.1 - 10 December 2026
+- Responsible gambling block keeps its mark to the box height when images are wrapped in <picture> by an image optimiser.
+
 ## 0.6.0 - 10 December 2026
 - Ad setups: a setup is ads per slot, background variants, market, collapsed state, lights and snow; editors preview it on any page, demo links are signed and expire.
 - Variants: an ad lists "slug|Label" variants; the chosen one is a class the creative's CSS styles (e.g. backgrounds without text).

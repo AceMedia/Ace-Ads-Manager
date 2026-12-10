@@ -7,6 +7,10 @@
 	&--center { justify-content: center; }
 	&--right { justify-content: flex-end; }
 
+	// Image optimisers (e.g. Ace Image Enhancer) wrap images in <picture>; let the image size
+	// against this box, not the unsized wrapper.
+	picture { display: contents; }
+
 	img {
 		height: 100%;
 		width: auto;
