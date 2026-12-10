@@ -424,9 +424,9 @@ html.ace-ads-no-snow .ace-ads-snow-canvas {
 	}
 }
 
-// A seasonal page background shows around the content, not through it: by default the main
-// content and footer keep the page colour, so text written for a plain page stays readable.
+// A seasonal page background shows around the content, not through it: by default the
+// top-level content blocks below the header (main, content groups, footer) keep the page colour, so text written for a plain page stays readable.
 // Zero specificity (:where), so a theme can override it (e.g. with frosted panels).
-:where(body.ace-ads-has-page-bg, body.ace-ads-has-skin) :where(.wp-site-blocks > main, .wp-site-blocks > footer) {
+:where(body.ace-ads-has-page-bg, body.ace-ads-has-skin) :where(.wp-site-blocks > :not(header, .ace-ads-lights, .ace-ads-below-header, .ace-ads-skin-reveal, .bet-api-ticker, nav, script, style)) {
 	background-color: var(--wp--preset--color--base, #fff);
 }
