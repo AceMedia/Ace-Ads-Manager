@@ -403,4 +403,9 @@ html.ace-ads-no-snow .ace-ads-snow-canvas {
 	@media (max-width: 781px) {
 		margin-top: 0 !important;
 	}
+
+	// Between phone and tablet the columns keep 24px of top padding under the tabs.
+	@media (min-width: 601px) and (max-width: 781px) {
+		margin-top: -24px !important;
+	}
 }
