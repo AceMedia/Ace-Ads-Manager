@@ -59,6 +59,14 @@ final class Ace_Ads_Manager_Settings {
                 'help' => "A block name such as bet-api/bet-ticker. On templates that contain it, the header slot (and a skin's reveal band) go straight after it instead of straight after the header. Empty: after the header.",
                 'default' => "",
             ],
+            'header_slot_under' => [
+                'tab' => "slots",
+                'section' => "slots-list",
+                'type' => "text",
+                'label' => "On posts and pages, run the header slot up behind",
+                'help' => "A CSS selector for a strip that sits above the header slot on single posts and pages, such as the breadcrumbs. The ad's background runs up behind it, and the ad pads its content and buttons by the strip's height (the --ace-ads-inset-top custom property). Empty turns it off.",
+                'default' => "",
+            ],
             'header_slot_mode' => [
                 'tab' => "slots",
                 'section' => "slots-list",

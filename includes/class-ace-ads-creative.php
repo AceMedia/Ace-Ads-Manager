@@ -52,6 +52,7 @@ final class Ace_Ads_Creative {
         add_filter( 'render_block', [ __CLASS__, 'after_header' ], 20, 2 );
         add_filter( 'render_block_core/columns', [ __CLASS__, 'into_main_column' ], 20, 2 );
         add_filter( 'render_block_core/query-pagination', [ __CLASS__, 'above_load_more' ], 20, 2 );
+        add_action( 'wp_footer', [ __CLASS__, 'print_under_boot' ], 5 );
         add_filter( 'the_content', [ __CLASS__, 'above_read_next' ], 999 ); // Last, so nothing else lands between the ad and Read next.
         add_filter( 'body_class', [ __CLASS__, 'body_class' ] );
         add_action( 'wp_body_open', [ __CLASS__, 'print_skin' ], 5 );
@@ -518,6 +519,21 @@ final class Ace_Ads_Creative {
         }
         $kind = $load_more ? ' ace-ads-above-load-more--button' : '';
         return '<div class="ace-ads-above-load-more' . $kind . '">' . $ad . '</div>' . $html;
+    }
+
+    /**
+     * On single posts and pages the header slot can run up behind a strip above it (the
+     * breadcrumbs, say): measured in the browser, since the gap depends on the theme and the width.
+     */
+    public static function print_under_boot(): void {
+        $sel = trim( (string) Ace_Ads_Manager_Settings::get( 'header_slot_under', '' ) );
+        if ( '' === $sel || is_admin() || ! is_singular() || ! Ace_Ads_Manager::has_work() ) {
+            return;
+        }
+        $js = <<<'JS'
+(function(s){function f(){var w=document.querySelector('.ace-ads-below-header'),u;try{u=document.querySelector(s)}catch(e){return}if(!w||!u||!w.querySelector('[data-ace-ad]'))return;w.style.marginTop='';var b=u.getBoundingClientRect(),a=w.getBoundingClientRect().top;if(b.bottom>a+1){return}var m=parseFloat(getComputedStyle(w).marginTop)||0;w.style.marginTop=(m-(a-b.top))+'px';w.style.setProperty('--ace-ads-inset-top',Math.round(b.height)+'px');u.classList.add('ace-ads-over-banner');document.documentElement.classList.add('ace-ads-banner-under')}f();addEventListener('load',f);var t;addEventListener('resize',function(){clearTimeout(t);t=setTimeout(f,100)})})
+JS;
+        echo '<script>' . $js . '(' . wp_json_encode( $sel ) . ');</script>' . "\n";
     }
 
     /**

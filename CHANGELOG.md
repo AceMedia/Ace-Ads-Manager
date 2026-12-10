@@ -2,6 +2,11 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.9.1
+
+- New "run the header slot up behind" setting for single posts and pages: the ad's background runs up behind a strip such as the breadcrumbs, with no gap, and the ad pads its content, snow toggle and collapse button by the strip's height (--ace-ads-inset-top).
+- Fix: with snow, a skin or a page background on, fixed widgets outside the page (a bet slip dock, say) stayed pinned to the screen. Only the page wrapper is lifted above the decorations now.
+
 ## 0.9.0
 
 - New "Slot above load more" setting: an ad once per page just above a post list's pagination. With the Load More plugin it sits above the View more button, and on single posts above the Read next block before the next post loads; without it, above the ordinary page numbers.

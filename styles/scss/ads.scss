@@ -143,9 +143,11 @@ body.ace-ads-has-skin > .ace-ads-skin {
 	.ace-ad__creative { height: 100%; }
 }
 
-body.ace-ads-has-skin > :not(.ace-ads-skin):not(.ace-ads-strip):not(.ace-ads-snow):not(.ace-ads-lights):not(.ace-ads-page-bg):not(script):not(style),
-body.ace-ads-has-snow > :not(.ace-ads-skin):not(.ace-ads-strip):not(.ace-ads-snow):not(.ace-ads-lights):not(.ace-ads-page-bg):not(script):not(style),
-body.ace-ads-has-page-bg > :not(.ace-ads-skin):not(.ace-ads-strip):not(.ace-ads-snow):not(.ace-ads-lights):not(.ace-ads-page-bg):not(script):not(style) {
+// The page itself sits above the skin, snow and background. Only the page wrapper: other body
+// children are fixed widgets (a bet slip dock, dialogs) and keep their own positioning.
+body.ace-ads-has-skin > .wp-site-blocks,
+body.ace-ads-has-snow > .wp-site-blocks,
+body.ace-ads-has-page-bg > .wp-site-blocks {
 	position: relative;
 	z-index: 1;
 }
@@ -171,7 +173,7 @@ body.ace-ads-has-skin .wp-site-blocks > :not(.ace-ads-skin-reveal) { pointer-eve
 
 .ace-ad-collapsible__toggle {
 	position: absolute;
-	top: 4px;
+	top: calc(var(--ace-ads-inset-top, 0px) + 4px);
 	right: 4px;
 	z-index: 20;
 	display: grid;
@@ -327,7 +329,7 @@ html.ace-ads-no-snow .ace-ads-snow-canvas {
 // Snow switch: beside the collapse toggle, or alone at the top-right of a top ad.
 .ace-ad-snow-toggle {
 	position: absolute;
-	top: 4px;
+	top: calc(var(--ace-ads-inset-top, 0px) + 4px);
 	right: 4px;
 	z-index: 20;
 	display: grid;
@@ -632,4 +634,22 @@ body.ace-ads-frost {
 .ace-ads-above-load-more {
 	margin-block: 1.5rem;
 	clear: both;
+}
+
+// A strip the header slot runs up behind (header_slot_under): above the ad, clear, light text.
+.ace-ads-over-banner {
+	position: relative;
+	z-index: 3;
+	background: transparent !important;
+	-webkit-backdrop-filter: none !important;
+	backdrop-filter: none !important;
+	border-color: transparent !important;
+
+	&,
+	a,
+	span,
+	li {
+		color: #fff !important;
+		text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+	}
 }
