@@ -87,6 +87,7 @@ final class Ace_Ads_Meta_Box {
                 printf(
                     '<a href="%s">%s</a>',
                     esc_url( Ace_Ads_Overview::url( $post_id ) ),
+                    /* translators: %d: number of rules. */
                     esc_html( sprintf( _n( '%d rule', '%d rules', count( $rules ), 'ace-ads-manager' ), count( $rules ) ) )
                 );
                 break;

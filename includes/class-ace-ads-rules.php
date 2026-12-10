@@ -297,9 +297,11 @@ final class Ace_Ads_Rules {
             $parts[] = ( ! empty( $target['negate'] ) ? __( 'except', 'ace-ads-manager' ) . ' ' : '' ) . $label . ( $values ? ': ' . implode( ', ', $values ) : '' );
         }
         if ( '' !== $rule['loop_index'] ) {
+            /* translators: %s: position of the item in a post list. */
             $parts[] = sprintf( __( 'loop item %s', 'ace-ads-manager' ), $rule['loop_index'] );
         }
         if ( '' !== $rule['parent_block'] ) {
+            /* translators: %s: block name, such as core/group. */
             $parts[] = sprintf( __( 'inside %s', 'ace-ads-manager' ), $rule['parent_block'] );
         }
         return implode( ' + ', $parts );

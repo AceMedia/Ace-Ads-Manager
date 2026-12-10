@@ -2,6 +2,11 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.9.4
+
+- Plugin Check clean-up: every database query is prepared, with table and column names passed as identifiers; translator comments on strings with placeholders; settings field ids are escaped where they are printed; the header slot script is printed through WordPress.
+- Tested up to WordPress 7.2.
+
 ## 0.9.3
 
 - While a setup is previewed (demo link or preview) the page carries ace-ads-setup-active and ace-ads-setup-<id> body classes, so a theme can preview layout changes behind the same link without publishing them.

@@ -271,17 +271,20 @@ final class Ace_Ads_Tracking {
             $row['pageview'] = $row['pageview'] . ':' . substr( md5( (string) microtime( true ) . wp_rand() ), 0, 8 );
         }
         $inserted = $wpdb->query( $wpdb->prepare(
-            'INSERT IGNORE INTO ' . self::events_table() . ' (event, ad_id, slot, rule_index, post_id, view, post_type, term, device, referer_host, visitor, pageview, link_url, created_at) VALUES (%s, %d, %s, %d, %d, %s, %s, %s, %s, %s, %s, %s, %s, %s)',
-            $row['event'], $row['ad_id'], $row['slot'], $row['rule_index'], $row['post_id'], $row['view'], $row['post_type'], $row['term'], $row['device'], $row['referer_host'], $row['visitor'], $row['pageview'], (string) ( $row['link_url'] ?? '' ), $row['created_at']
+            'INSERT IGNORE INTO %i (event, ad_id, slot, rule_index, post_id, view, post_type, term, device, referer_host, visitor, pageview, link_url, created_at) VALUES (%s, %d, %s, %d, %d, %s, %s, %s, %s, %s, %s, %s, %s, %s)',
+            self::events_table(), $row['event'], $row['ad_id'], $row['slot'], $row['rule_index'], $row['post_id'], $row['view'], $row['post_type'], $row['term'], $row['device'], $row['referer_host'], $row['visitor'], $row['pageview'], (string) ( $row['link_url'] ?? '' ), $row['created_at']
         ) );
         if ( ! $inserted ) {
             return false;
         }
 
         $column = [ 'impression' => 'impressions', 'viewable' => 'viewable', 'click' => 'clicks' ][ $row['event'] ];
+        // $column comes from the fixed map above and is passed as an identifier.
         $wpdb->query( $wpdb->prepare(
-            'INSERT INTO ' . self::daily_table() . " (day, ad_id, slot, rule_index, post_id, device, {$column}) VALUES (%s, %d, %s, %d, %d, %s, 1) ON DUPLICATE KEY UPDATE {$column} = {$column} + 1",
-            self::site_day( strtotime( $row['created_at'] . ' UTC' ) ), $row['ad_id'], $row['slot'], $row['rule_index'], $row['post_id'], $row['device']
+            'INSERT INTO %i (day, ad_id, slot, rule_index, post_id, device, %i) VALUES (%s, %d, %s, %d, %d, %s, 1) ON DUPLICATE KEY UPDATE %i = %i + 1',
+            self::daily_table(), $column,
+            self::site_day( strtotime( $row['created_at'] . ' UTC' ) ), $row['ad_id'], $row['slot'], $row['rule_index'], $row['post_id'], $row['device'],
+            $column, $column
         ) );
 
         do_action( 'ace_ads_event', $row['event'], $row['ad_id'], $row );
@@ -303,8 +306,8 @@ final class Ace_Ads_Tracking {
     public static function prune(): void {
         global $wpdb;
         $days = max( 7, (int) Ace_Ads_Manager_Settings::get( 'retention_days', 90 ) );
-        $wpdb->query( $wpdb->prepare( 'DELETE FROM ' . self::events_table() . ' WHERE created_at < %s', gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ) ) );
-        $wpdb->query( $wpdb->prepare( 'DELETE FROM ' . self::rate_table() . ' WHERE minute < %d', intdiv( time(), 60 ) - 2 ) );
+        $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s', self::events_table(), gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ) ) );
+        $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE minute < %d', self::rate_table(), intdiv( time(), 60 ) - 2 ) );
     }
 
     // ---------------------------------------------------------------- helpers
@@ -427,7 +430,8 @@ final class Ace_Ads_Tracking {
     private static function within_rate_limit( string $visitor ): bool {
         global $wpdb;
         $done = $wpdb->query( $wpdb->prepare(
-            'INSERT INTO ' . self::rate_table() . ' (visitor, minute, hits) VALUES (%s, %d, LAST_INSERT_ID(1)) ON DUPLICATE KEY UPDATE hits = LAST_INSERT_ID(hits + 1)',
+            'INSERT INTO %i (visitor, minute, hits) VALUES (%s, %d, LAST_INSERT_ID(1)) ON DUPLICATE KEY UPDATE hits = LAST_INSERT_ID(hits + 1)',
+            self::rate_table(),
             $visitor,
             intdiv( time(), 60 )
         ) );
@@ -443,7 +447,8 @@ final class Ace_Ads_Tracking {
     public static function clicks_total( int $ad_id, int $days = 30 ): int {
         global $wpdb;
         return (int) $wpdb->get_var( $wpdb->prepare(
-            'SELECT COALESCE(SUM(clicks), 0) FROM ' . self::daily_table() . ' WHERE ad_id = %d AND day >= %s',
+            'SELECT COALESCE(SUM(clicks), 0) FROM %i WHERE ad_id = %d AND day >= %s',
+            self::daily_table(),
             $ad_id,
             // Day buckets are written in site time, so read them in site time too.
             self::site_day( time() - $days * DAY_IN_SECONDS )

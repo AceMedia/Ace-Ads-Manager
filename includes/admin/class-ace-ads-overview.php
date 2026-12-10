@@ -122,6 +122,7 @@ final class Ace_Ads_Overview {
                     <tr>
                         <td><code><?php echo esc_html( $label ); ?></code></td>
                         <td><?php echo $resolved ? '<a href="' . esc_url( get_edit_post_link( $resolved['ad_id'] ) ) . '">' . esc_html( get_the_title( $resolved['ad_id'] ) ) . '</a>' : '<em>' . esc_html__( 'nothing', 'ace-ads-manager' ) . '</em>'; ?></td>
+                        <?php /* translators: 1: rule number, 2: rule description, 3: rule priority. */ ?>
                         <td><?php echo $resolved ? esc_html( sprintf( __( 'rule %1$d: %2$s (priority %3$d)', 'ace-ads-manager' ), (int) $resolved['index'] + 1, Ace_Ads_Rules::describe( $resolved['rule'] ), (int) $resolved['rule']['priority'] ) ) : ''; ?></td>
                     </tr>
                 <?php endforeach; ?>

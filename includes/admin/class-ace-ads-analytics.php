@@ -35,22 +35,28 @@ final class Ace_Ads_Analytics {
         return [ 'from' => $from, 'to' => $to, 'ad' => $ad ];
     }
 
-    private static function where( array $f, string $alias = '' ): array {
-        global $wpdb;
-        $p     = $alias ? $alias . '.' : '';
-        $sql   = $wpdb->prepare( "{$p}day BETWEEN %s AND %s", $f['from'], $f['to'] );
-        if ( $f['ad'] ) {
-            $sql .= $wpdb->prepare( " AND {$p}ad_id = %d", $f['ad'] );
-        }
-        return [ $sql ];
+    /**
+     * Values for the shared filter, in the order of "day BETWEEN %s AND %s AND ( %d = 0 OR ad_id = %d )".
+     */
+    private static function where_args( array $f ): array {
+        return [ $f['from'], $f['to'], (int) $f['ad'], (int) $f['ad'] ];
     }
 
     public static function summary( array $f ): array {
         global $wpdb;
-        [ $where ] = self::where( $f );
-        $row = $wpdb->get_row( 'SELECT COALESCE(SUM(impressions),0) impressions, COALESCE(SUM(viewable),0) viewable, COALESCE(SUM(clicks),0) clicks FROM ' . Ace_Ads_Tracking::daily_table() . " WHERE {$where}", ARRAY_A ) ?: [ 'impressions' => 0, 'viewable' => 0, 'clicks' => 0 ];
-        $uniques_sql = $wpdb->prepare( 'SELECT COUNT(DISTINCT visitor) FROM ' . Ace_Ads_Tracking::events_table() . ' WHERE created_at BETWEEN %s AND %s' . ( $f['ad'] ? $wpdb->prepare( ' AND ad_id = %d', $f['ad'] ) : '' ), get_gmt_from_date( $f['from'] . ' 00:00:00' ), get_gmt_from_date( $f['to'] . ' 23:59:59' ) );
-        $row['uniques'] = (int) $wpdb->get_var( $uniques_sql );
+        $row = $wpdb->get_row( $wpdb->prepare(
+            'SELECT COALESCE(SUM(impressions),0) impressions, COALESCE(SUM(viewable),0) viewable, COALESCE(SUM(clicks),0) clicks FROM %i WHERE day BETWEEN %s AND %s AND ( %d = 0 OR ad_id = %d )',
+            Ace_Ads_Tracking::daily_table(),
+            ...self::where_args( $f )
+        ), ARRAY_A ) ?: [ 'impressions' => 0, 'viewable' => 0, 'clicks' => 0 ];
+        $row['uniques'] = (int) $wpdb->get_var( $wpdb->prepare(
+            'SELECT COUNT(DISTINCT visitor) FROM %i WHERE created_at BETWEEN %s AND %s AND ( %d = 0 OR ad_id = %d )',
+            Ace_Ads_Tracking::events_table(),
+            get_gmt_from_date( $f['from'] . ' 00:00:00' ),
+            get_gmt_from_date( $f['to'] . ' 23:59:59' ),
+            (int) $f['ad'],
+            (int) $f['ad']
+        ) );
         return array_map( 'intval', $row );
     }
 
@@ -62,12 +68,12 @@ final class Ace_Ads_Analytics {
         if ( ! in_array( $group, [ 'ad_id', 'slot', 'post_id', 'day', 'device', 'rule_index' ], true ) ) {
             return [];
         }
-        [ $where ] = self::where( $f );
-        $order = 'day' === $group ? 'day ASC' : 'impressions DESC, clicks DESC';
-        return $wpdb->get_results( $wpdb->prepare(
-            "SELECT {$group} AS k, SUM(impressions) impressions, SUM(viewable) viewable, SUM(clicks) clicks FROM " . Ace_Ads_Tracking::daily_table() . " WHERE {$where} GROUP BY {$group} ORDER BY {$order} LIMIT %d",
-            $limit
-        ), ARRAY_A ) ?: [];
+        // $group is checked against the list above and passed as an identifier.
+        $args = array_merge( [ $group, Ace_Ads_Tracking::daily_table() ], self::where_args( $f ), [ $group, $limit ] );
+        if ( 'day' === $group ) {
+            return $wpdb->get_results( $wpdb->prepare( 'SELECT %i AS k, SUM(impressions) impressions, SUM(viewable) viewable, SUM(clicks) clicks FROM %i WHERE day BETWEEN %s AND %s AND ( %d = 0 OR ad_id = %d ) GROUP BY %i ORDER BY day ASC LIMIT %d', $args ), ARRAY_A ) ?: [];
+        }
+        return $wpdb->get_results( $wpdb->prepare( 'SELECT %i AS k, SUM(impressions) impressions, SUM(viewable) viewable, SUM(clicks) clicks FROM %i WHERE day BETWEEN %s AND %s AND ( %d = 0 OR ad_id = %d ) GROUP BY %i ORDER BY impressions DESC, clicks DESC LIMIT %d', $args ), ARRAY_A ) ?: [];
     }
 
     /**
@@ -75,10 +81,10 @@ final class Ace_Ads_Analytics {
      */
     public static function by_placement( array $f, int $limit = 100 ): array {
         global $wpdb;
-        [ $where ] = self::where( $f );
         return $wpdb->get_results( $wpdb->prepare(
-            'SELECT ad_id, slot, rule_index, SUM(impressions) impressions, SUM(viewable) viewable, SUM(clicks) clicks FROM ' . Ace_Ads_Tracking::daily_table() . " WHERE {$where} GROUP BY ad_id, slot, rule_index ORDER BY impressions DESC LIMIT %d",
-            $limit
+            'SELECT ad_id, slot, rule_index, SUM(impressions) impressions, SUM(viewable) viewable, SUM(clicks) clicks FROM %i WHERE day BETWEEN %s AND %s AND ( %d = 0 OR ad_id = %d ) GROUP BY ad_id, slot, rule_index ORDER BY impressions DESC LIMIT %d',
+            Ace_Ads_Tracking::daily_table(),
+            ...array_merge( self::where_args( $f ), [ $limit ] )
         ), ARRAY_A ) ?: [];
     }
 
@@ -86,14 +92,15 @@ final class Ace_Ads_Analytics {
     public static function by_link( array $f, int $limit = 50 ): array {
         global $wpdb;
         // Grouped by a hash so destinations differing only in case or query are kept apart.
-        $sql = 'SELECT ad_id, MIN(link_url) link_url, COUNT(*) clicks FROM ' . Ace_Ads_Tracking::events_table() . " WHERE event = 'click' AND created_at BETWEEN %s AND %s";
-        $args = [ get_gmt_from_date( $f['from'] . ' 00:00:00' ), get_gmt_from_date( $f['to'] . ' 23:59:59' ) ];
-        if ( $f['ad'] ) {
-            $sql   .= ' AND ad_id = %d';
-            $args[] = (int) $f['ad'];
-        }
-        $args[] = $limit;
-        return (array) $wpdb->get_results( $wpdb->prepare( $sql . ' GROUP BY ad_id, MD5(link_url) ORDER BY clicks DESC LIMIT %d', $args ), ARRAY_A );
+        return (array) $wpdb->get_results( $wpdb->prepare(
+            "SELECT ad_id, MIN(link_url) link_url, COUNT(*) clicks FROM %i WHERE event = 'click' AND created_at BETWEEN %s AND %s AND ( %d = 0 OR ad_id = %d ) GROUP BY ad_id, MD5(link_url) ORDER BY clicks DESC LIMIT %d",
+            Ace_Ads_Tracking::events_table(),
+            get_gmt_from_date( $f['from'] . ' 00:00:00' ),
+            get_gmt_from_date( $f['to'] . ' 23:59:59' ),
+            (int) $f['ad'],
+            (int) $f['ad'],
+            $limit
+        ), ARRAY_A );
     }
 
     public static function rate( int $part, int $whole ): string {
@@ -151,6 +158,7 @@ final class Ace_Ads_Analytics {
             return '<a href="' . esc_url( get_edit_post_link( (int) $k ) ) . '">' . esc_html( $title ?: '#' . $k ) . '</a>';
         } );
         $this->table( __( 'By placement (ad × rule)', 'ace-ads-manager' ), array_map( static function ( $r ) use ( $slots ) {
+            /* translators: %d: rule number. */
             $r['k'] = get_the_title( (int) $r['ad_id'] ) . ' → ' . ( $slots[ $r['slot'] ] ?? $r['slot'] ) . ' (' . ( -1 === (int) $r['rule_index'] ? __( 'pinned', 'ace-ads-manager' ) : sprintf( __( 'rule %d', 'ace-ads-manager' ), (int) $r['rule_index'] + 1 ) ) . ')';
             return $r;
         }, self::by_placement( $f ) ), 'esc_html' );
@@ -231,8 +239,11 @@ final class Ace_Ads_Analytics {
         check_admin_referer( self::EXPORT_ACTION );
         global $wpdb;
         $f = self::filters();
-        [ $where ] = self::where( $f );
-        $rows = $wpdb->get_results( 'SELECT day, ad_id, slot, rule_index, post_id, device, impressions, viewable, clicks FROM ' . Ace_Ads_Tracking::daily_table() . " WHERE {$where} ORDER BY day, ad_id, slot", ARRAY_A );
+        $rows = $wpdb->get_results( $wpdb->prepare(
+            'SELECT day, ad_id, slot, rule_index, post_id, device, impressions, viewable, clicks FROM %i WHERE day BETWEEN %s AND %s AND ( %d = 0 OR ad_id = %d ) ORDER BY day, ad_id, slot',
+            Ace_Ads_Tracking::daily_table(),
+            ...self::where_args( $f )
+        ), ARRAY_A );
 
         nocache_headers();
         header( 'Content-Type: text/csv; charset=utf-8' );
