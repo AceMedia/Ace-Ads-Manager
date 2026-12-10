@@ -2,6 +2,9 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.7.8 - 10 December 2026
+- Fix: first activation failed ("Class Ace_Ads_Tracking not found") because the activation hook ran before the plugin loaded its classes.
+
 ## 0.7.7 - 10 December 2026
 - Dormant until needed: with no published ad and no preview or demo link open, the plugin adds no stylesheet or script and does no slot work on the front end.
 

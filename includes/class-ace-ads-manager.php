@@ -89,9 +89,11 @@ final class Ace_Ads_Manager {
     }
 
     public static function activate(): void {
+        // Activation runs before plugins_loaded, so load the classes (and register the hooks) first.
+        $plugin = self::instance();
         update_option( 'ace_ads_version', ACE_ADS_VERSION, false );
         Ace_Ads_Tracking::create_tables();
-        self::instance()->register_post_type();
+        $plugin->register_post_type();
         flush_rewrite_rules();
     }
 
