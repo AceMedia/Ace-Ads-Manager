@@ -59,6 +59,15 @@ final class Ace_Ads_Manager_Settings {
                 'help' => "A block name such as bet-api/bet-ticker. On templates that contain it, the header slot (and a skin's reveal band) go straight after it instead of straight after the header. Empty: after the header.",
                 'default' => "",
             ],
+            'header_slot_mode' => [
+                'tab' => "slots",
+                'section' => "slots-list",
+                'type' => "select",
+                'label' => "Header slot width",
+                'options' => [ 'full' => 'Full width under the header', 'column' => 'Top of the main column (beside the sidebar)' ],
+                'help' => "Main column: on layouts with a sidebar column the ad sits above the main content and the sidebar starts level with it; elsewhere it stays full width.",
+                'default' => "full",
+            ],
             'strip_slot' => [
                 'tab' => "slots",
                 'section' => "slots-list",

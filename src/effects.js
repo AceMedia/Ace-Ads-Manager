@@ -12,7 +12,12 @@
 ( function () {
 	const cfg = window.ace_ads_effects || {};
 	const doc = document.documentElement;
-	const reduced = window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+	// The device setting, or a site's own reduce-motion switch (e.g. Ace Accessibility marks
+	// <html> with ace-a11y-reduce-motion and sets window.aceReducedMotion).
+	let reduced =
+		( window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) ||
+		window.aceReducedMotion === true ||
+		document.documentElement.classList.contains( 'ace-a11y-reduce-motion' );
 	const DPR = Math.min( window.devicePixelRatio || 1, 1.5 );
 	const conn = navigator.connection || {};
 	// Modest devices and data savers get ~30fps; the motion is time based so it looks the same.
@@ -323,6 +328,17 @@
 			raf = 0;
 		}
 	}
+
+	// The site's motion switch can change while the page is open.
+	document.addEventListener( 'ace-a11y:motion', ( event ) => {
+		reduced = !! ( event.detail && event.detail.reduced );
+		if ( reduced ) {
+			stop();
+			fields.forEach( ( f ) => f.draw && f.draw() );
+		} else {
+			start();
+		}
+	} );
 
 	function clearAll() {
 		fields.forEach( ( f ) => f.ctx.clearRect( 0, 0, f.w, f.h ) );

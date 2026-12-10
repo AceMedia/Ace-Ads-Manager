@@ -2,6 +2,10 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.7.3 - 10 December 2026
+- Header slot width: full width under the header, or the top of the main column beside the sidebar (Settings > Slots).
+- Snow and creative entrance animations also follow a site's own reduce-motion switch (e.g. Ace Accessibility), including when it changes on the page.
+
 ## 0.7.2 - 10 December 2026
 - Fairy lights sit in the page under the header (or the chosen block, e.g. a ticker) and stay put under the header when scrolling; they glow and twinkle using opacity-only animation.
 

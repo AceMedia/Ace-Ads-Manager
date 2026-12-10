@@ -50,6 +50,7 @@ final class Ace_Ads_Creative {
     public function __construct() {
         add_action( 'template_redirect', [ __CLASS__, 'start_preview' ], 0 );
         add_filter( 'render_block', [ __CLASS__, 'after_header' ], 20, 2 );
+        add_filter( 'render_block_core/columns', [ __CLASS__, 'into_main_column' ], 20, 2 );
         add_filter( 'body_class', [ __CLASS__, 'body_class' ] );
         add_action( 'wp_body_open', [ __CLASS__, 'print_skin' ], 5 );
         add_action( 'wp_body_open', [ __CLASS__, 'print_strip' ], 6 );
@@ -186,7 +187,7 @@ final class Ace_Ads_Creative {
      * observer exists, so without it (or with reduced motion) the creative simply shows, still.
      */
     private static function anim_boot(): string {
-        return "(function(w){var s=document.currentScript,a=s&&s.previousElementSibling;if(!a||!('IntersectionObserver' in w)||(w.matchMedia&&w.matchMedia('(prefers-reduced-motion: reduce)').matches))return;a.classList.add('ace-ad--anim');new IntersectionObserver(function(es,o){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('is-inview');o.unobserve(e.target)}})},{threshold:.2}).observe(a)})(window);";
+        return "(function(w){var s=document.currentScript,a=s&&s.previousElementSibling;if(!a||!('IntersectionObserver' in w)||(w.matchMedia&&w.matchMedia('(prefers-reduced-motion: reduce)').matches)||w.aceReducedMotion===true||document.documentElement.classList.contains('ace-a11y-reduce-motion'))return;a.classList.add('ace-ad--anim');new IntersectionObserver(function(es,o){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('is-inview');o.unobserve(e.target)}})},{threshold:.2}).observe(a)})(window);";
     }
 
     /** Applies a remembered choice synchronously, right after the markup it changes. */
@@ -254,10 +255,79 @@ final class Ace_Ads_Creative {
             // A transparent band, so the top of a page skin shows above the content.
             $out .= '<div class="ace-ads-skin-reveal" aria-hidden="true"></div>';
         }
+        if ( self::column_mode() ) {
+            return $out; // The ad goes into the main column instead (into_main_column()).
+        }
         $slot = sanitize_key( (string) Ace_Ads_Manager_Settings::get( 'header_slot', '' ) );
         $ad   = '' === $slot ? '' : self::slot( $slot );
         // Wrapped so the theme's block gap never opens a strip between the header (or ticker) and the ad.
         return '' === $ad ? $out : $out . '<div class="ace-ads-below-header">' . $ad . '</div>';
+    }
+
+    /**
+     * Main-column mode: the header slot sits at the top of the main column of a layout that has a
+     * sidebar column (class "sidebar"), so the sidebar starts level with it. Only when this page's
+     * template or content has such a layout; otherwise the slot stays full width under the header.
+     */
+    private static function column_mode(): bool {
+        static $on = null;
+        if ( null !== $on ) {
+            return $on;
+        }
+        $on = false;
+        if ( 'column' !== (string) Ace_Ads_Manager_Settings::get( 'header_slot_mode', 'full' ) ) {
+            return $on;
+        }
+        global $_wp_current_template_content;
+        $markup = is_string( $_wp_current_template_content ) ? $_wp_current_template_content : '';
+        $post   = is_singular() ? get_queried_object() : null;
+        if ( $post instanceof WP_Post ) {
+            $markup .= $post->post_content;
+        }
+        $on = (bool) preg_match( '/<!-- wp:column \{[^}]*"className":"[^"]*\bsidebar\b/', $markup );
+        return $on;
+    }
+
+    public static function into_main_column( $html, $block ) {
+        static $done = false;
+        if ( $done || is_admin() || ! self::column_mode() || ! is_array( $block ) ) {
+            return $html;
+        }
+        $has_sidebar = false;
+        foreach ( (array) ( $block['innerBlocks'] ?? [] ) as $inner ) {
+            if ( preg_match( '/\bsidebar\b/', (string) ( $inner['attrs']['className'] ?? '' ) ) ) {
+                $has_sidebar = true;
+            }
+        }
+        if ( ! $has_sidebar ) {
+            return $html;
+        }
+        $tags = new WP_HTML_Tag_Processor( (string) $html );
+        $at   = null;
+        while ( $tags->next_tag( 'div' ) ) {
+            $class = (string) $tags->get_attribute( 'class' );
+            if ( preg_match( '/\bwp-block-column\b/', $class ) && ! preg_match( '/\bsidebar\b/', $class ) ) {
+                $tags->set_bookmark( 'main' );
+                $at = true;
+                break;
+            }
+        }
+        if ( ! $at ) {
+            return $html;
+        }
+        $done = true;
+        $slot = sanitize_key( (string) Ace_Ads_Manager_Settings::get( 'header_slot', '' ) );
+        $ad   = '' === $slot ? '' : self::slot( $slot );
+        if ( '' === $ad ) {
+            return $html;
+        }
+        // Insert straight after the main column's opening tag.
+        $html = (string) $tags->get_updated_html();
+        if ( ! preg_match( '/<div\b[^>]*\bwp-block-column\b(?![^>]*\bsidebar\b)[^>]*>/', $html, $m, PREG_OFFSET_CAPTURE ) ) {
+            return $html;
+        }
+        $pos = $m[0][1] + strlen( $m[0][0] );
+        return substr( $html, 0, $pos ) . '<div class="ace-ads-below-header ace-ads-below-header--column">' . $ad . '</div>' . substr( $html, $pos );
     }
 
     /** A CSS length from settings: numbers, units, var(), calc(), clamp(), min(), max() only. */
