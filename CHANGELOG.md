@@ -2,6 +2,9 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.8.5 - 10 December 2026
+- Frosted content: an optional mode (setting or setup) where the page background runs across the whole page and the content sits on see-through blurred panels, for themes without their own styling for it.
+
 ## 0.8.4 - 10 December 2026
 - The readable default applies to any top-level content block below the header, not only <main>, so themes without a main element are covered.
 

@@ -430,3 +430,189 @@ html.ace-ads-no-snow .ace-ads-snow-canvas {
 :where(body.ace-ads-has-page-bg, body.ace-ads-has-skin) :where(.wp-site-blocks > :not(header, .ace-ads-lights, .ace-ads-below-header, .ace-ads-skin-reveal, .bet-api-ticker, nav, script, style)) {
 	background-color: var(--wp--preset--color--base, #fff);
 }
+
+// ---------------------------------------------------------------- frosted content (optional)
+// With a page background or skin and "frosted content" on (setting or setup), the picture runs
+// across the whole page and content sits on see-through blurred panels: cards, sidebar items,
+// the footer, and the Ace popular posts, ticker and left navigation where present.
+// Ported from the PP News theme's own module so any site can use it; scoped to body.ace-ads-frost.
+
+$ace-frost-selectors: (
+	".wp-block-post:not(.swiper-slide)",
+	".wp-block-ace-popular-result",
+	".sidebar > :not(.ace-popular-posts)",
+	".wp-site-blocks > footer",
+	".pp-leftnav",
+	".bet-api-ticker"
+);
+
+body.ace-ads-frost {
+	--pp-frost: color-mix(in srgb, var(--wp--preset--color--base, #fff) 60%, transparent);
+	--pp-frost-solid: color-mix(in srgb, var(--wp--preset--color--base, #fff) 72%, transparent);
+	--pp-frost-blur: blur(18px) saturate(1.8) brightness(1.06);
+
+	// The wrappers stay clear so the picture shows between the panels (any top-level content block,
+	// not only <main>, so themes without one work too).
+	> .wp-site-blocks > :not(header),
+	.wp-block-post-content,
+	.wp-block-columns,
+	.wp-block-column {
+		background-color: transparent;
+	}
+
+	@each $sel in $ace-frost-selectors {
+		#{$sel} {
+			background-color: var(--pp-frost-solid);
+			border-radius: .5rem;
+			overflow: hidden;
+
+			@media (min-width: 601px) {
+				background-color: var(--pp-frost);
+				-webkit-backdrop-filter: var(--pp-frost-blur);
+				backdrop-filter: var(--pp-frost-blur);
+			}
+		}
+	}
+
+	// Cards: the image runs to the edges, the words get room (the theme's card rules use !important).
+	.wp-block-post:not(.swiper-slide) {
+		height: auto;
+
+		.wp-block-post-featured-image,
+		.wp-block-post-featured-image :where(img) {
+			border-radius: .5rem .5rem 0 0 !important;
+			margin: 0 !important;
+		}
+
+		// Text gets room; the picture still runs to the edges (titles and meta share a wrapper
+		// with the picture in some layouts, so pad the text itself).
+		:is(h2, h3, .wp-block-post-title, .wp-block-post-excerpt, .meta-bits:not(.meta-bits .meta-bits)) {
+			padding-inline: 1rem !important;
+			margin-inline: 0 !important;
+			box-sizing: border-box;
+		}
+
+		padding-bottom: 1rem !important;
+	}
+
+	// Popular posts: no column border or divider lines; each item is its own frosted card with
+	// room around it, and the picture shows between them.
+	.sidebar {
+		border: 0 !important;
+		box-shadow: none !important;
+		background: transparent !important;
+
+		hr {
+			display: none;
+		}
+
+		> :not(.ace-popular-posts) {
+			padding: 1rem;
+			margin-block-end: 1rem;
+			margin-inline-end: 1rem;
+		}
+
+		.ace-popular-posts {
+			background: transparent !important;
+			border: 0 !important;
+		}
+	}
+
+	// The heading sits straight on the picture, in white with a soft shadow for contrast.
+	.ace-popular-posts__heading,
+	.ace-popular-posts__heading * {
+		color: #fff !important;
+		text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 0 12px rgba(0, 0, 0, .35);
+	}
+
+	.ace-popular-posts__heading {
+		background: transparent !important;
+		border: 0 !important;
+		margin-block: 1rem .75rem !important;
+		padding: 0 !important;
+	}
+
+	.wp-block-ace-popular-result {
+		padding: 1rem !important;
+		border: 0 !important;
+		margin-bottom: .75rem !important;
+		margin-inline-end: 1rem !important;
+
+		&:last-child {
+			margin-bottom: 0 !important;
+		}
+	}
+
+	// The left navigation lets the picture through too; its rows keep their own quiet fills.
+	.pp-leftnav {
+		border-radius: 0;
+		border-right: 0 !important;
+		background-color: var(--pp-frost) !important;
+		-webkit-backdrop-filter: var(--pp-frost-blur);
+		backdrop-filter: var(--pp-frost-blur);
+	}
+
+	> .wp-site-blocks > footer {
+		border-radius: .5rem .5rem 0 0;
+		margin-top: 1rem;
+	}
+
+	// A single article reads on one frosted sheet.
+	&.single-post .wp-block-post-content > .wp-block-columns > .wp-block-column:not(.sidebar) {
+		background-color: var(--pp-frost-solid);
+		border-radius: .5rem;
+		padding: 1rem;
+
+		@media (min-width: 601px) {
+			background-color: var(--pp-frost);
+			-webkit-backdrop-filter: var(--pp-frost-blur);
+			backdrop-filter: var(--pp-frost-blur);
+			padding: 1.5rem;
+		}
+	}
+
+	@media (max-width: 600px) {
+		.wp-block-columns .wp-block-column .wp-block-post:not(.swiper-slide) {
+			margin-inline: 1rem;
+		}
+	}
+}
+
+// Dark mode keeps the base preset white, so the frost takes the dark page colour (#000) itself.
+html.pp-dark-mode body.ace-ads-frost {
+	--pp-frost: rgba(0, 0, 0, .6);
+	--pp-frost-solid: rgba(0, 0, 0, .72);
+}
+
+// The ticker shares the header's glass (its own rows and pills keep their colours).
+body.ace-ads-frost .bet-api-ticker {
+	border-radius: 0;
+	overflow: visible;
+	background-color: var(--pp-frost) !important;
+	-webkit-backdrop-filter: var(--pp-frost-blur);
+	backdrop-filter: var(--pp-frost-blur);
+}
+
+// The wide layout styles the rail with high-specificity !important rules; work with them: its
+// heading colour comes from variables, and the column itself takes the inner padding.
+body.ace-ads-frost {
+	.ace-popular-posts__heading {
+		--pp-rail-heading: #fff;
+		--wp--preset--color--foreground: #fff;
+		--wp--preset--color--darkgrey: #fff;
+	}
+
+	// Cards in the rail stop short of the screen edge (the rail's own padding is zeroed by the
+	// wide layout, and the popular items are sized by script, so cap their width instead).
+	.sidebar .wp-block-ace-popular-result {
+		max-width: calc(100% - 1rem) !important;
+		box-sizing: border-box;
+	}
+
+	// Direct rail children have max-width:none forced by the wide layout; width is free.
+	.sidebar > :not(.ace-popular-posts) {
+		width: calc(100% - 1rem) !important;
+		box-sizing: border-box;
+	}
+}
+

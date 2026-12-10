@@ -428,7 +428,7 @@ final class Ace_Ads_Creative {
         if ( self::$setup && null !== ( self::$setup[ $which ] ?? null ) ) {
             return (bool) self::$setup[ $which ];
         }
-        $key = 'settle' === $which ? 'deco_snow_settle' : 'deco_' . $which;
+        $key = [ 'settle' => 'deco_snow_settle', 'frost' => 'deco_frost' ][ $which ] ?? 'deco_' . $which;
         return (bool) Ace_Ads_Manager_Settings::get( $key, 0 );
     }
 
@@ -462,6 +462,9 @@ final class Ace_Ads_Creative {
     public static function decoration_classes( array $classes ): array {
         if ( ! is_admin() && self::decoration( 'snow' ) ) {
             $classes[] = 'ace-ads-has-snow';
+        }
+        if ( ! is_admin() && self::decoration( 'frost' ) && ( '' !== self::page_background_style() || '' !== self::skin_html() ) ) {
+            $classes[] = 'ace-ads-frost';
         }
         if ( ! is_admin() && '' !== self::page_background_style() ) {
             $classes[] = 'ace-ads-has-page-bg';
@@ -666,6 +669,7 @@ final class Ace_Ads_Creative {
             'collapsed' => ! empty( $raw['collapsed'] ),
             'lights'    => isset( $raw['lights'] ) && '' !== $raw['lights'] && null !== $raw['lights'] ? (bool) $raw['lights'] : null,
             'settle'    => isset( $raw['settle'] ) && '' !== $raw['settle'] && null !== $raw['settle'] ? (bool) $raw['settle'] : null,
+            'frost'     => isset( $raw['frost'] ) && '' !== $raw['frost'] && null !== $raw['frost'] ? (bool) $raw['frost'] : null,
             'snow'      => isset( $raw['snow'] ) && '' !== $raw['snow'] && null !== $raw['snow'] ? (bool) $raw['snow'] : null,
             'page_bg'     => $page_bg,
             'snow_amount' => in_array( $amount, [ 'light', 'medium', 'heavy' ], true ) ? $amount : null,

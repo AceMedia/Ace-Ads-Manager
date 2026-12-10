@@ -134,6 +134,14 @@ final class Ace_Ads_Manager_Settings {
                 'help' => "Light snow over the page background (and any skin), behind the content. Visitors can switch it off from the button on the top ad; it stays still for anyone who prefers reduced motion.",
                 'default' => 0,
             ],
+            'deco_frost' => [
+                'tab' => "slots",
+                'section' => "slots-deco",
+                'type' => "checkbox",
+                'label' => "Frosted content over a page background or skin",
+                'help' => "The picture shows across the whole page and the content sits on see-through, blurred panels (cards, sidebar items, footer). Off: the content keeps the page colour and the picture shows around it.",
+                'default' => 0,
+            ],
             'deco_snow_settle' => [
                 'tab' => "slots",
                 'section' => "slots-deco",
