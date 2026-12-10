@@ -531,7 +531,7 @@ final class Ace_Ads_Creative {
             return;
         }
         $js = <<<'JS'
-(function(s){function f(){var w=document.querySelector('.ace-ads-below-header'),u;try{u=document.querySelector(s)}catch(e){return}if(!w||!u||!w.querySelector('[data-ace-ad]'))return;w.style.marginTop='';var b=u.getBoundingClientRect(),a=w.getBoundingClientRect().top;if(b.bottom>a+1){return}var m=parseFloat(getComputedStyle(w).marginTop)||0;w.style.marginTop=(m-(a-b.top))+'px';w.style.setProperty('--ace-ads-inset-top',Math.round(b.height)+'px');u.classList.add('ace-ads-over-banner');document.documentElement.classList.add('ace-ads-banner-under')}f();addEventListener('load',f);var t;addEventListener('resize',function(){clearTimeout(t);t=setTimeout(f,100)})})
+(function(s){function f(){var w=document.querySelector('.ace-ads-below-header'),u;try{u=document.querySelector(s)}catch(e){return}if(!w||!u||!w.querySelector('[data-ace-ad]'))return;w.style.removeProperty('margin-top');var b=u.getBoundingClientRect(),a=w.getBoundingClientRect().top;if(b.bottom>a+1){return}var m=parseFloat(getComputedStyle(w).marginTop)||0;w.style.setProperty('margin-top',(m-(a-b.top))+'px','important');w.style.setProperty('--ace-ads-inset-top',Math.round(b.height)+'px');u.classList.add('ace-ads-over-banner');document.documentElement.classList.add('ace-ads-banner-under')}f();addEventListener('load',f);var t;addEventListener('resize',function(){clearTimeout(t);t=setTimeout(f,100)})})
 JS;
         echo '<script>' . $js . '(' . wp_json_encode( $sel ) . ');</script>' . "\n";
     }
