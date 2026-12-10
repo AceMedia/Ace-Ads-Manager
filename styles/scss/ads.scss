@@ -506,7 +506,7 @@ body.ace-ads-frost {
 			display: none;
 		}
 
-		> :not(.ace-popular-posts) {
+		> :not(.ace-popular-posts, .wp-block-heading) {
 			padding: 1rem;
 			margin-block-end: 1rem;
 			margin-inline-end: 1rem;
@@ -520,13 +520,19 @@ body.ace-ads-frost {
 
 	// The heading sits straight on the picture, in white with a soft shadow for contrast.
 	.ace-popular-posts__heading,
-	.ace-popular-posts__heading * {
+	.ace-popular-posts__heading *,
+	.sidebar > .wp-block-heading,
+	.sidebar > .wp-block-heading * {
 		color: #fff !important;
 		text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 0 12px rgba(0, 0, 0, .35);
 	}
 
-	.ace-popular-posts__heading {
+	.ace-popular-posts__heading,
+	.sidebar > .wp-block-heading {
 		background: transparent !important;
+		-webkit-backdrop-filter: none !important;
+		backdrop-filter: none !important;
+		border-radius: 0 !important;
 		border: 0 !important;
 		margin-block: 1rem .75rem !important;
 		padding: 0 !important;
@@ -541,6 +547,11 @@ body.ace-ads-frost {
 		&:last-child {
 			margin-bottom: 0 !important;
 		}
+	}
+
+	// Post grid cards: the meta row (author, category, time) keeps clear of the card's edges.
+	.wp-block-post:not(.swiper-slide) > * > .wp-block-group:not(:has(figure, .wp-block-post-title)) {
+		padding-inline: 1rem !important;
 	}
 
 	// The left navigation lets the picture through too; its rows keep their own quiet fills.
