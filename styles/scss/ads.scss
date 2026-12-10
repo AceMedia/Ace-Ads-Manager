@@ -390,10 +390,12 @@ html.ace-ads-no-snow .ace-ads-snow-canvas {
 	> .ace-ad-collapsible { margin-block: 0; }
 }
 
-// Header slot in the main column: a rounded card above the content, like the cards below it.
+// Header slot in the main column: edge to edge across the main panel and flush with what is
+// above it, cancelling the column's own padding (theme variable --pp-main-inset when present).
 .ace-ads-below-header--column {
-	margin: 0 0 1rem !important;
-	border-radius: .5rem;
-	overflow: hidden;
-	isolation: isolate;
+	margin: -1rem calc(-1 * var(--pp-main-inset, 0px)) 1rem !important;
+
+	@media (max-width: 1024px) {
+		margin: -24px -16px 1rem !important;
+	}
 }

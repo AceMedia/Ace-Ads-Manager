@@ -2,6 +2,9 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.7.4 - 10 December 2026
+- Main-column header slot runs edge to edge across the main panel and flush with the ticker or header above.
+
 ## 0.7.3 - 10 December 2026
 - Header slot width: full width under the header, or the top of the main column beside the sidebar (Settings > Slots).
 - Snow and creative entrance animations also follow a site's own reduce-motion switch (e.g. Ace Accessibility), including when it changes on the page.
