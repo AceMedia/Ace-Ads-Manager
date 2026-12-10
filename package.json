@@ -1,6 +1,6 @@
 {
   "name": "ace-ads-manager",
-  "version": "0.7.5",
+  "version": "0.7.6",
   "private": true,
   "description": "Central ads with placement rules. One Ad block, targeted by archive, term, post type, loop position or parent block.",
   "license": "GPL-2.0-or-later",

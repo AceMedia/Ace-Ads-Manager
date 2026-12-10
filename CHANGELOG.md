@@ -2,6 +2,9 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.7.6 - 10 December 2026
+- Fix: an in-content ad whose own content runs through the_content no longer re-injects itself (the page recursed until PHP gave up).
+
 ## 0.7.5 - 10 December 2026
 - Main-column header slot sits under the content tabs on phones and small tablets instead of over them.
 

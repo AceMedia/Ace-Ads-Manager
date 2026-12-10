@@ -149,10 +149,22 @@ final class Ace_Ads_Render {
     /**
      * Insert the in-content slot after N paragraphs on singular views of chosen post types.
      */
+    /** True while an ad's own content runs through the_content, so it never injects into itself. */
+    private static $injecting = false;
+
     public function inject_in_content( string $content ): string {
-        if ( ! is_singular() || ! in_the_loop() || ! is_main_query() ) {
+        if ( self::$injecting || ! is_singular() || ! in_the_loop() || ! is_main_query() ) {
             return $content;
         }
+        self::$injecting = true;
+        try {
+            return $this->inject_once( $content );
+        } finally {
+            self::$injecting = false;
+        }
+    }
+
+    private function inject_once( string $content ): string {
         $types = (array) Ace_Ads_Manager_Settings::get( 'in_content_post_types', [] );
         if ( ! in_array( get_post_type(), $types, true ) || ! isset( Ace_Ads_Manager::slots()['in-content'] ) ) {
             return $content;
