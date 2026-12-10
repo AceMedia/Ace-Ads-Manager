@@ -35,6 +35,22 @@ final class Ace_Ads_Manager_Settings {
                 'default' => "top|Top\nin-content|In content\nsidebar|Sidebar\nbottom|Bottom",
                 'rows' => 5,
             ],
+            'header_slot' => [
+                'tab' => "slots",
+                'section' => "slots-list",
+                'type' => "text",
+                'label' => "Slot placed after the site header",
+                'help' => "A slug from the list above, shown full width directly below the header template part on every page. Empty turns it off.",
+                'default' => "",
+            ],
+            'skin_slot' => [
+                'tab' => "slots",
+                'section' => "slots-list",
+                'type' => "text",
+                'label' => "Page skin slot",
+                'help' => "A slug from the list above, shown as a fixed background behind the whole page (visible wherever the theme leaves the page background clear). Empty turns it off.",
+                'default' => "",
+            ],
             'in_content_post_types' => [
                 'tab' => "slots",
                 'section' => "slots-incontent",

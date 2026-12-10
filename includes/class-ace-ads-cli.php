@@ -9,6 +9,9 @@
  *       Replaces each match with plain text, or with an Ad block referencing one ad.
  *       Dry run unless --yes. Runs under one Ace Revisions batch id when that plugin is active.
  *
+ *   wp ace-ads preview-url <id> [--url=<page>] [--hours=<n>] [--market=<uk|row>] [--slot=<slug>]
+ *       Signed link that shows one ad (draft or live) in its rule slots, uncached, unindexed and untracked.
+ *
  * @package Ace_Ads_Manager
  */
 
@@ -95,5 +98,19 @@ final class Ace_Ads_CLI {
             $touched++;
         }
         WP_CLI::success( sprintf( '%s %d posts.', $apply ? 'Updated' : 'Would update', $touched ) . ( $apply ? '' : ' Re-run with --yes to apply.' ) );
+    }
+
+    /**
+     * Print a signed preview link for one ad.
+     *
+     * @subcommand preview-url
+     */
+    public function preview_url( array $args, array $assoc ): void {
+        $id = (int) ( $args[0] ?? 0 );
+        if ( ! $id || Ace_Ads_Manager::POST_TYPE !== get_post_type( $id ) ) {
+            WP_CLI::error( 'Pass an ad id.' );
+        }
+        $hours = max( 1, min( 24 * 30, (int) ( $assoc['hours'] ?? 24 ) ) );
+        WP_CLI::line( Ace_Ads_Creative::preview_url( $id, (string) ( $assoc['url'] ?? '' ), $hours * HOUR_IN_SECONDS, (string) ( $assoc['market'] ?? '' ), (string) ( $assoc['slot'] ?? '' ) ) );
     }
 }

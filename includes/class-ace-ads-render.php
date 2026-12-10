@@ -70,6 +70,11 @@ final class Ace_Ads_Render {
      * Resolve and render a slot. $ad_id forces a specific ad (block set to one ad).
      */
     public static function slot( string $slot, array $block_context = [], int $ad_id = 0 ): string {
+        // A signed preview link shows its ad in every slot it has a rule for.
+        $preview = Ace_Ads_Creative::preview_slot( $slot, $block_context );
+        if ( null !== $preview ) {
+            return $preview;
+        }
         $context = self::context_for( $slot, $block_context );
         if ( $ad_id ) {
             $resolved = Ace_Ads_Manager::is_live( $ad_id ) ? [ 'ad_id' => $ad_id, 'rule' => [], 'index' => -1 ] : null;
@@ -100,6 +105,11 @@ final class Ace_Ads_Render {
         $rel        = $nofollow ? 'nofollow sponsored noopener' : 'noopener';
         $target     = Ace_Ads_Manager_Settings::get( 'new_tab', 1 ) ? ' target="_blank"' : '';
         $rule_index = (int) ( $context['rule_index'] ?? -1 );
+
+        if ( Ace_Ads_Creative::MODE === $image_mode ) {
+            $html = Ace_Ads_Creative::render( $ad, $slot, $context, $link, $rel, $target );
+            return (string) apply_filters( 'ace_ads_render_html', $html, $ad_id, $slot, $context );
+        }
 
         $style = ( $image && 'background' === $image_mode ) ? ' style="--ace-ad-image:url(' . esc_url( $image ) . ')"' : '';
 

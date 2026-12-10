@@ -79,12 +79,14 @@ function OfferPanel() {
 					__nextHasNoMarginBottom
 				/>
 				<SelectControl
-					label={ __( 'Featured image', 'ace-ads-manager' ) }
+					label={ __( 'Format', 'ace-ads-manager' ) }
+					help={ ( meta[ META.image ] || 'background' ) === 'creative' ? __( 'Build the ad from any blocks. The title is the link’s accessible name and the Link covers the whole creative.', 'ace-ads-manager' ) : undefined }
 					value={ meta[ META.image ] || 'background' }
 					options={ [
 						{ value: 'background', label: __( 'Background behind the copy', 'ace-ads-manager' ) },
 						{ value: 'above', label: __( 'Above the copy', 'ace-ads-manager' ) },
 						{ value: 'only', label: __( 'Image only (banner)', 'ace-ads-manager' ) },
+						{ value: 'creative', label: __( 'HTML creative: the content is the whole ad', 'ace-ads-manager' ) },
 						{ value: 'none', label: __( 'Do not show', 'ace-ads-manager' ) },
 					] }
 					onChange={ ( v ) => set( META.image, v ) }

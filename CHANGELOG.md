@@ -2,6 +2,12 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.4.0 - 10 December 2026
+- HTML creative format: build the whole ad in the block editor (images, Custom HTML, live text); one link covers the creative and takes the ad title as its accessible name.
+- Optional automatic slots: one full width below the site header, one as a fixed page skin (Settings > Slots).
+- Market variants: content marked ace-ad-market--uk or ace-ad-market--row switches by the visitor's country from Cloudflare's same-origin trace, so cached pages stay shared.
+- Signed preview links show a draft ad in its slots without caching, indexing or tracking: wp ace-ads preview-url <id>.
+
 ## 0.3.1 - 27 October 2026
 - Click totals read day buckets on the same site clock they are written with, so late evening clicks in BST land on the right day.
 - The tracking rate limit is one atomic upsert in a small per-minute table, so parallel hits cannot exceed it.

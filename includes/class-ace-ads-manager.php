@@ -38,10 +38,12 @@ final class Ace_Ads_Manager {
         require_once ACE_ADS_PATH . 'includes/class-ace-ads-rules.php';
         require_once ACE_ADS_PATH . 'includes/class-ace-ads-render.php';
         require_once ACE_ADS_PATH . 'includes/class-ace-ads-tracking.php';
+        require_once ACE_ADS_PATH . 'includes/class-ace-ads-creative.php';
 
         new Ace_Ads_Rules();
         new Ace_Ads_Render();
         new Ace_Ads_Tracking();
+        new Ace_Ads_Creative();
 
         add_action( 'init', [ $this, 'register_post_type' ] );
         add_action( 'init', [ $this, 'register_meta' ] );

@@ -85,3 +85,52 @@
 		}
 	}
 }
+
+// HTML creative: the block content is the ad, one stretched link covers it.
+.ace-ad--image-creative {
+	--ace-ad-radius: 0;
+	background: none;
+	color: inherit;
+	isolation: isolate;
+
+	.ace-ad__creative > :first-child { margin-block-start: 0; }
+	.ace-ad__creative > :last-child { margin-block-end: 0; }
+}
+
+.ace-ad__creative-link {
+	position: absolute;
+	inset: 0;
+	z-index: 10;
+
+	&:focus-visible {
+		outline: 3px solid #fff;
+		outline-offset: -3px;
+		box-shadow: inset 0 0 0 6px #000;
+	}
+}
+
+// Market variants inside a creative. Without a known market the non-UK variant shows.
+.ace-ad:not([data-ace-market="uk"]) .ace-ad-market--uk,
+.ace-ad[data-ace-market="uk"] .ace-ad-market--row {
+	display: none !important;
+}
+
+// Automatic slots.
+.ace-ad--image-creative.ace-ad {
+	margin: 0;
+}
+
+.ace-ads-skin {
+	position: fixed;
+	inset: 0;
+	z-index: 0;
+	overflow: hidden;
+
+	> .ace-ad { height: 100%; }
+	.ace-ad__creative { height: 100%; }
+}
+
+.ace-ads-has-skin .wp-site-blocks {
+	position: relative;
+	z-index: 1;
+}
