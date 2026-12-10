@@ -316,7 +316,8 @@ final class Ace_Ads_Creative {
         if ( self::$setup && null !== ( self::$setup[ $which ] ?? null ) ) {
             return (bool) self::$setup[ $which ];
         }
-        return (bool) Ace_Ads_Manager_Settings::get( 'deco_' . $which, 0 );
+        $key = 'settle' === $which ? 'deco_snow_settle' : 'deco_' . $which;
+        return (bool) Ace_Ads_Manager_Settings::get( $key, 0 );
     }
 
     /**
@@ -330,10 +331,15 @@ final class Ace_Ads_Creative {
         $lights = self::decoration( 'lights' ) ? (int) Ace_Ads_Manager_Settings::get( 'deco_lights_image', 0 ) : 0;
         $url    = $lights ? (string) wp_get_attachment_image_url( $lights, 'full' ) : '';
         $snow   = self::decoration( 'snow' );
-        if ( ! $url && ! $snow ) {
+        $bg     = self::page_background_style();
+        if ( ! $url && ! $snow && '' === $bg ) {
             return;
         }
         self::print_offsets();
+        if ( '' !== $bg ) { // Before the snow, so the flakes fall over it.
+            $mod = Ace_Ads_Manager_Settings::get( 'deco_page_bg_fixed', 1 ) ? '' : ' ace-ads-page-bg--scrolls';
+            echo '<div class="ace-ads-page-bg' . esc_attr( $mod ) . '" aria-hidden="true" inert style="' . esc_attr( $bg ) . '"></div>';
+        }
         if ( $snow ) {
             echo '<script>try{if(localStorage.getItem("ace_ads_no_snow")==="1")document.documentElement.classList.add("ace-ads-no-snow")}catch(e){}</script>';
             echo '<div class="ace-ads-snow" aria-hidden="true" inert></div>';
@@ -349,7 +355,57 @@ final class Ace_Ads_Creative {
         if ( ! is_admin() && self::decoration( 'snow' ) ) {
             $classes[] = 'ace-ads-has-snow';
         }
+        if ( ! is_admin() && '' !== self::page_background_style() ) {
+            $classes[] = 'ace-ads-has-page-bg';
+        }
         return $classes;
+    }
+
+    /** The page background attachment ID: the active setup decides (0 = none), else the setting. */
+    public static function page_background(): int {
+        if ( self::$setup && null !== ( self::$setup['page_bg'] ?? null ) ) {
+            return absint( self::$setup['page_bg'] );
+        }
+        return absint( Ace_Ads_Manager_Settings::get( 'deco_page_bg', 0 ) );
+    }
+
+    /**
+     * Inline custom properties for the page background, or '' when none shows. A skin is the
+     * background while it shows, so the page background steps aside. A WebP sibling made by an
+     * image optimiser (same path, extension swapped for .webp) is offered first through image-set().
+     */
+    private static function page_background_style(): string {
+        static $style = null;
+        if ( null !== $style ) {
+            return $style;
+        }
+        $style = '';
+        $id    = self::page_background();
+        if ( ! $id || is_admin() || '' !== self::skin_html() ) {
+            return $style;
+        }
+        $url = (string) wp_get_attachment_image_url( $id, 'full' );
+        if ( '' === $url ) {
+            return $style;
+        }
+        $image = 'url(' . esc_url( $url ) . ')';
+        $file  = (string) get_attached_file( $id );
+        $webp  = preg_replace( '/\.(jpe?g|png)$/i', '.webp', $file );
+        if ( $webp !== $file && file_exists( $webp ) && file_exists( $file ) ) {
+            $image = 'image-set(url(' . esc_url( preg_replace( '/\.(jpe?g|png)$/i', '.webp', $url ) ) . ') type("image/webp"),' . $image . ' type("' . esc_attr( (string) get_post_mime_type( $id ) ) . '"))';
+        }
+        $style = '--ace-ads-page-bg:' . $image . ';--ace-ads-page-bg-pos:'
+            . self::css_length( (string) Ace_Ads_Manager_Settings::get( 'deco_page_bg_position', '' ), '25% 40%' );
+        return $style;
+    }
+
+    /** Snow amount: the active setup decides, else the setting. One of light, medium, heavy. */
+    public static function snow_amount(): string {
+        $amount = self::$setup['snow_amount'] ?? null;
+        if ( null === $amount ) {
+            $amount = (string) Ace_Ads_Manager_Settings::get( 'deco_snow_amount', 'medium' );
+        }
+        return in_array( $amount, [ 'light', 'medium', 'heavy' ], true ) ? $amount : 'medium';
     }
 
     /** Snow and the snow switch. Config: snow on, settling on, which slots get banner snow. */
@@ -365,6 +421,7 @@ final class Ace_Ads_Creative {
         wp_add_inline_script( 'ace-ads-effects', 'window.ace_ads_effects=' . wp_json_encode( [
             'snow'        => self::decoration( 'snow' ),
             'settle'      => self::decoration( 'settle' ),
+            'amount'      => self::snow_amount(),
             'bannerSlots' => array_values( array_filter( [
                 sanitize_key( (string) Ace_Ads_Manager_Settings::get( 'header_slot', '' ) ),
                 sanitize_key( (string) Ace_Ads_Manager_Settings::get( 'skin_slot', '' ) ),
@@ -463,6 +520,15 @@ final class Ace_Ads_Creative {
                 $raw[ $k ] = '';
             }
         }
+        // Page background: null = site setting, 0 = none, else an image attachment.
+        $page_bg = null;
+        if ( isset( $raw['page_bg'] ) && is_scalar( $raw['page_bg'] ) && '' !== $raw['page_bg'] ) {
+            $page_bg = absint( $raw['page_bg'] );
+            if ( $page_bg && ! wp_attachment_is_image( $page_bg ) ) {
+                $page_bg = null;
+            }
+        }
+        $amount = isset( $raw['snow_amount'] ) && is_scalar( $raw['snow_amount'] ) ? sanitize_key( (string) $raw['snow_amount'] ) : '';
         return [
             'id'        => sanitize_key( (string) ( $raw['id'] ?? '' ) ),
             'name'      => sanitize_text_field( (string) ( $raw['name'] ?? '' ) ),
@@ -473,6 +539,8 @@ final class Ace_Ads_Creative {
             'lights'    => isset( $raw['lights'] ) && '' !== $raw['lights'] && null !== $raw['lights'] ? (bool) $raw['lights'] : null,
             'settle'    => isset( $raw['settle'] ) && '' !== $raw['settle'] && null !== $raw['settle'] ? (bool) $raw['settle'] : null,
             'snow'      => isset( $raw['snow'] ) && '' !== $raw['snow'] && null !== $raw['snow'] ? (bool) $raw['snow'] : null,
+            'page_bg'     => $page_bg,
+            'snow_amount' => in_array( $amount, [ 'light', 'medium', 'heavy' ], true ) ? $amount : null,
         ];
     }
 

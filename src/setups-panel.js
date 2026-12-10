@@ -15,13 +15,13 @@
 		[ 'snow', 'Falling snow' ],
 		[ 'settle', 'Snow settles on the top ad' ],
 	];
-	let data = null; // { setups, ads, slots }
+	let data = null; // { setups, ads, slots, backgrounds }
 	let dialog = null;
 	let lastFocus = null;
 	let state = blank();
 
 	function blank() {
-		return { id: '', name: '', slots: {}, variants: {}, market: '', collapsed: false, lights: null, snow: null, settle: null };
+		return { id: '', name: '', slots: {}, variants: {}, market: '', collapsed: false, lights: null, snow: null, settle: null, page_bg: null, snow_amount: null };
 	}
 
 	function fromSetup( s ) {
@@ -35,6 +35,8 @@
 			lights: typeof s.lights === 'boolean' ? s.lights : null,
 			snow: typeof s.snow === 'boolean' ? s.snow : null,
 			settle: typeof s.settle === 'boolean' ? s.settle : null,
+			page_bg: typeof s.page_bg === 'number' ? s.page_bg : null,
+			snow_amount: [ 'light', 'medium', 'heavy' ].includes( s.snow_amount ) ? s.snow_amount : null,
 		};
 	}
 
@@ -95,7 +97,7 @@
 			}
 		} );
 		const out = { ...state, variants };
-		DECOR.forEach( ( [ key ] ) => {
+		[ ...DECOR.map( ( [ key ] ) => key ), 'page_bg', 'snow_amount' ].forEach( ( key ) => {
 			if ( out[ key ] === null ) {
 				delete out[ key ];
 			}
@@ -209,6 +211,51 @@
 				)
 			);
 		} );
+
+		// Page background, with a thumbnail of the chosen one.
+		const backgrounds = data.backgrounds || [];
+		const bgCur = state.page_bg === null ? '' : String( state.page_bg );
+		const bgThumb = backgrounds.find( ( b ) => String( b.id ) === bgCur );
+		const bgSel = el(
+			'select',
+			{
+				id: 'ace-ads-setups-page-bg',
+				onchange: ( e ) => {
+					state.page_bg = e.target.value === '' ? null : Number( e.target.value );
+					render();
+					dialog.querySelector( '#ace-ads-setups-page-bg' ).focus();
+				},
+			},
+			option( '', 'Site setting', bgCur === '' ),
+			option( '0', 'None', bgCur === '0' ),
+			backgrounds.map( ( b ) => option( String( b.id ), b.title, bgCur === String( b.id ) ) ),
+			// A saved choice no longer in the list still shows.
+			bgCur !== '' && bgCur !== '0' && ! bgThumb && option( bgCur, 'Image #' + bgCur, true )
+		);
+		const bgField = field( 'ace-ads-setups-page-bg', 'Page background', bgSel );
+		if ( bgThumb?.url ) {
+			bgField.append( el( 'img', { src: bgThumb.url, alt: '', width: 48, height: 48, class: 'ace-ads-setups-thumb', style: 'width:48px;height:48px;object-fit:cover;border-radius:4px;margin-top:4px' } ) );
+		}
+		body.append( bgField );
+
+		const amount = state.snow_amount || '';
+		body.append(
+			field(
+				'ace-ads-setups-snow-amount',
+				'Snow amount',
+				el(
+					'select',
+					{
+						id: 'ace-ads-setups-snow-amount',
+						onchange: ( e ) => ( state.snow_amount = e.target.value || null ),
+					},
+					option( '', 'Site setting', amount === '' ),
+					option( 'light', 'Light', amount === 'light' ),
+					option( 'medium', 'Medium', amount === 'medium' ),
+					option( 'heavy', 'Heavy', amount === 'heavy' )
+				)
+			)
+		);
 
 		const collapsible = Object.values( state.slots ).some( ( id ) => adById( id )?.collapsible );
 		if ( collapsible ) {

@@ -2,6 +2,13 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.7.0 - 10 December 2026
+- The site-wide "Snow settles" setting now takes effect (it was only honoured in setups).
+- Page background: a seasonal picture behind the whole site, shown around the content in the header band and side gutters, with snow falling over it. Pick it by attachment ID, set its position, and choose whether it stays put while scrolling. A skin ad replaces it while it shows. A WebP copy is used when one exists.
+- Snow amount: light, medium or heavy, as a setting and per setup.
+- Ad setups can choose a page background (with a thumbnail) and a snow amount. The backgrounds offered come from a list of attachment IDs in the settings, or else the "Xmas takeover 247" background images.
+- The Setups page in wp-admin shows each setup's page background and snow amount.
+
 ## 0.6.3 - 10 December 2026
 - Marquee text is already in view when the page loads.
 

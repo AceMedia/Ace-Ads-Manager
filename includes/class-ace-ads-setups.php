@@ -66,6 +66,36 @@ class Ace_Ads_Setups {
 		return $out;
 	}
 
+	/**
+	 * Page backgrounds for the picker: the IDs in the deco_page_bg_choices setting, or else image
+	 * attachments titled "Xmas takeover 247: …" with bg or background in the title.
+	 */
+	public static function backgrounds(): array {
+		$ids = array_filter( array_map( 'absint', explode( ',', (string) Ace_Ads_Manager_Settings::get( 'deco_page_bg_choices', '' ) ) ) );
+		if ( ! $ids ) {
+			global $wpdb;
+			$ids = array_map( 'absint', $wpdb->get_col( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- small admin-only lookup.
+				"SELECT ID FROM {$wpdb->posts} WHERE post_type = 'attachment' AND post_mime_type LIKE %s AND post_title LIKE %s AND ( post_title LIKE %s OR post_title LIKE %s ) ORDER BY post_title ASC LIMIT 50",
+				'image/%',
+				$wpdb->esc_like( 'Xmas takeover 247: ' ) . '%',
+				'%' . $wpdb->esc_like( 'bg' ) . '%',
+				'%' . $wpdb->esc_like( 'background' ) . '%'
+			) ) );
+		}
+		$out = [];
+		foreach ( array_unique( $ids ) as $id ) {
+			if ( ! wp_attachment_is_image( $id ) ) {
+				continue;
+			}
+			$out[] = [
+				'id'    => $id,
+				'title' => html_entity_decode( get_the_title( $id ), ENT_QUOTES ),
+				'url'   => (string) wp_get_attachment_image_url( $id, 'thumbnail' ),
+			];
+		}
+		return $out;
+	}
+
 	private static function setups_list(): array {
 		return array_values( Ace_Ads_Creative::saved_setups() );
 	}
@@ -165,7 +195,8 @@ class Ace_Ads_Setups {
 		return rest_ensure_response( [
 			'setups' => self::setups_list(),
 			'ads'    => self::ads(),
-			'slots'  => (object) Ace_Ads_Manager::slots(),
+			'slots'       => (object) Ace_Ads_Manager::slots(),
+			'backgrounds' => self::backgrounds(),
 		] );
 	}
 
@@ -245,7 +276,7 @@ class Ace_Ads_Setups {
 			<?php if ( isset( $_GET['deleted'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only. ?>
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Setup deleted.', 'ace-ads-manager' ); ?></p></div>
 			<?php endif; ?>
-			<p><?php esc_html_e( 'A setup is a saved combination of ads per slot, background variants, market and collapsed state. Previewing one changes nothing for visitors.', 'ace-ads-manager' ); ?></p>
+			<p><?php esc_html_e( 'A setup is a saved combination of ads per slot, background variants, market, collapsed state and seasonal decorations. Previewing one changes nothing for visitors.', 'ace-ads-manager' ); ?></p>
 			<ol>
 				<li><?php esc_html_e( 'Open any page on the site while signed in.', 'ace-ads-manager' ); ?></li>
 				<li><?php esc_html_e( 'In the admin bar choose Ad setups, then Customise…', 'ace-ads-manager' ); ?></li>
@@ -261,6 +292,8 @@ class Ace_Ads_Setups {
 						<th scope="col"><?php esc_html_e( 'Slots', 'ace-ads-manager' ); ?></th>
 						<th scope="col"><?php esc_html_e( 'Market', 'ace-ads-manager' ); ?></th>
 						<th scope="col"><?php esc_html_e( 'Lights / Snow / Settle', 'ace-ads-manager' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Page background', 'ace-ads-manager' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Snow amount', 'ace-ads-manager' ); ?></th>
 						<th scope="col"><?php esc_html_e( 'Actions', 'ace-ads-manager' ); ?></th>
 					</tr></thead>
 					<tbody>
@@ -287,6 +320,19 @@ class Ace_Ads_Setups {
 								echo esc_html( implode( ' / ', $decor ) );
 								?>
 							</td>
+							<td>
+								<?php
+								$page_bg = $setup['page_bg'] ?? null;
+								if ( null === $page_bg ) {
+									esc_html_e( 'Site setting', 'ace-ads-manager' );
+								} elseif ( ! $page_bg ) {
+									esc_html_e( 'None', 'ace-ads-manager' );
+								} else {
+									echo esc_html( get_the_title( (int) $page_bg ) ?: '#' . (int) $page_bg );
+								}
+								?>
+							</td>
+							<td><?php echo esc_html( [ 'light' => __( 'Light', 'ace-ads-manager' ), 'medium' => __( 'Medium', 'ace-ads-manager' ), 'heavy' => __( 'Heavy', 'ace-ads-manager' ) ][ $setup['snow_amount'] ?? '' ] ?? __( 'Site setting', 'ace-ads-manager' ) ); ?></td>
 							<td>
 								<a class="button" href="<?php echo esc_url( Ace_Ads_Creative::preview_link( $setup, $home ) ); ?>"><?php esc_html_e( 'Preview on home', 'ace-ads-manager' ); ?></a>
 								<?php if ( current_user_can( 'edit_others_posts' ) ) : // A demo link shares drafts publicly. ?>

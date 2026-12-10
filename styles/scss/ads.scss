@@ -142,8 +142,9 @@ body.ace-ads-has-skin > .ace-ads-skin {
 	.ace-ad__creative { height: 100%; }
 }
 
-body.ace-ads-has-skin > :not(.ace-ads-skin):not(.ace-ads-strip):not(.ace-ads-snow):not(.ace-ads-lights):not(script):not(style),
-body.ace-ads-has-snow > :not(.ace-ads-skin):not(.ace-ads-strip):not(.ace-ads-snow):not(.ace-ads-lights):not(script):not(style) {
+body.ace-ads-has-skin > :not(.ace-ads-skin):not(.ace-ads-strip):not(.ace-ads-snow):not(.ace-ads-lights):not(.ace-ads-page-bg):not(script):not(style),
+body.ace-ads-has-snow > :not(.ace-ads-skin):not(.ace-ads-strip):not(.ace-ads-snow):not(.ace-ads-lights):not(.ace-ads-page-bg):not(script):not(style),
+body.ace-ads-has-page-bg > :not(.ace-ads-skin):not(.ace-ads-strip):not(.ace-ads-snow):not(.ace-ads-lights):not(.ace-ads-page-bg):not(script):not(style) {
 	position: relative;
 	z-index: 1;
 }
@@ -225,6 +226,25 @@ body.ace-ads-has-skin .wp-site-blocks > :not(.ace-ads-skin-reveal) { pointer-eve
 }
 
 // Seasonal decorations. Doubled body selectors outrank themes that position every body child.
+// Page background: a seasonal picture behind everything, printed before the snow so the flakes
+// (also z 0, later in the page) fall over it. The content sits above both at z 1.
+body.ace-ads-has-page-bg { position: relative; }
+
+body > .ace-ads-page-bg.ace-ads-page-bg {
+	position: fixed;
+	inset: 0;
+	z-index: 0;
+	pointer-events: none;
+	background: #004833 var(--ace-ads-page-bg) no-repeat var(--ace-ads-page-bg-pos, 25% 40%) / cover;
+}
+
+// Scrolls away with the page instead of staying put.
+body > .ace-ads-page-bg--scrolls.ace-ads-page-bg--scrolls {
+	position: absolute;
+	inset: 0 0 auto;
+	min-height: 100%;
+}
+
 body > .ace-ads-snow.ace-ads-snow {
 	position: fixed;
 	inset: 0;
