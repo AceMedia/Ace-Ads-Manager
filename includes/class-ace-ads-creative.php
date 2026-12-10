@@ -78,7 +78,7 @@ final class Ace_Ads_Creative {
         if ( $decorative ) {
             $link = '';
         }
-        $copy = (string) apply_filters( 'the_content', $ad->post_content );
+        $copy = Ace_Ads_Render::content( $ad->post_content );
 
         $copy = self::above_fold( $slot ) ? self::eager_images( $copy ) : $copy;
         $copy = self::mark_links( $copy, $rel, $target );

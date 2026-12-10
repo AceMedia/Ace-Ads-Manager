@@ -102,7 +102,7 @@ final class Ace_Ads_Render {
         $cta        = (string) get_post_meta( $ad_id, Ace_Ads_Manager::META_CTA, true ) ?: (string) Ace_Ads_Manager_Settings::get( 'cta_label', '' );
         $image_mode = (string) get_post_meta( $ad_id, Ace_Ads_Manager::META_IMAGE_MODE, true ) ?: 'background';
         $image      = get_the_post_thumbnail_url( $ad_id, 'large' );
-        $copy       = apply_filters( 'the_content', $ad->post_content );
+        $copy       = self::content( $ad->post_content );
         $classes    = array_filter( [ 'ace-ad', 'ace-ad--' . sanitize_html_class( $slot ?: 'inline' ), 'ace-ad--image-' . $image_mode, (string) Ace_Ads_Manager_Settings::get( 'wrapper_class', '' ) ] );
         $rel_mode   = (string) get_post_meta( $ad_id, Ace_Ads_Manager::META_REL, true );
         $nofollow   = 'nofollow' === $rel_mode || ( 'follow' !== $rel_mode && Ace_Ads_Manager_Settings::get( 'nofollow', 1 ) );
@@ -147,6 +147,16 @@ final class Ace_Ads_Render {
          * Final ad markup. Sites can restyle or wrap it (e.g. add a bet-link tracking attribute).
          */
         return (string) apply_filters( 'ace_ads_render_html', $html, $ad_id, $slot, $context );
+    }
+
+    /**
+     * An ad's own content: blocks, shortcodes and image attributes, but not the_content. Other
+     * plugins hang article extras on the_content (a Read next list, share bars, related posts),
+     * and an ad rendered inside an article would otherwise pick them up.
+     */
+    public static function content( string $markup ): string {
+        $html = do_shortcode( shortcode_unautop( do_blocks( $markup ) ) );
+        return function_exists( 'wp_filter_content_tags' ) ? wp_filter_content_tags( $html, 'ace_ad' ) : $html;
     }
 
     /**
