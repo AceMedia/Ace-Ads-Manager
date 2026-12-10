@@ -2,6 +2,12 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.8.0 - 10 December 2026
+- Links inside an HTML creative's blocks (buttons, linked images, text links) can be clicked: they sit above the whole-ad link, take the ad's rel (nofollow sponsored by default) and new-tab setting, and are tracked.
+- Clicks record which link was followed (new link_url column); Analytics has a Clicks by link table.
+- Middle clicks (open in a new tab) are tracked as well as left clicks, keyboard and modifier clicks.
+- An ad that is rendered but hidden, such as the slim half of a collapsible ad, counts an impression only when it is shown.
+
 ## 0.7.8 - 10 December 2026
 - Fix: first activation failed ("Class Ace_Ads_Tracking not found") because the activation hook ran before the plugin loaded its classes.
 

@@ -79,6 +79,7 @@ final class Ace_Ads_Creative {
         $copy = (string) apply_filters( 'the_content', $ad->post_content );
 
         $copy = self::above_fold( $slot ) ? self::eager_images( $copy ) : $copy;
+        $copy = self::mark_links( $copy, $rel, $target );
 
         $html  = self::css_for( $ad->ID );
         $html .= '<aside class="' . esc_attr( implode( ' ', $classes ) ) . '" data-ace-ad="' . (int) $ad->ID . '" data-ace-slot="' . esc_attr( $slot ) . '" data-ace-rule="' . (int) ( $context['rule_index'] ?? -1 ) . '"';
@@ -140,6 +141,31 @@ final class Ace_Ads_Creative {
             sanitize_key( (string) Ace_Ads_Manager_Settings::get( 'header_slot', '' ) ),
             sanitize_key( (string) Ace_Ads_Manager_Settings::get( 'skin_slot', '' ) ),
         ], true );
+    }
+
+    /**
+     * Links inside a creative's blocks are ad links too: same rel as the ad's main link (paid
+     * links stay nofollow sponsored unless the ad says otherwise), same new-tab choice. Links that
+     * stay on the page (#anchors, javascript:) are left alone.
+     */
+    private static function mark_links( string $html, string $rel, string $target ): string {
+        if ( false === stripos( $html, '<a' ) ) {
+            return $html;
+        }
+        $tags = new WP_HTML_Tag_Processor( $html );
+        while ( $tags->next_tag( 'a' ) ) {
+            $href = trim( (string) $tags->get_attribute( 'href' ) );
+            if ( '' === $href || '#' === $href[0] || 0 === stripos( $href, 'javascript:' ) ) {
+                continue;
+            }
+            $own  = preg_split( '/\s+/', strtolower( trim( (string) $tags->get_attribute( 'rel' ) ) ), -1, PREG_SPLIT_NO_EMPTY );
+            $tags->set_attribute( 'rel', implode( ' ', array_unique( array_merge( $own, explode( ' ', $rel ) ) ) ) );
+            if ( '' !== $target && null === $tags->get_attribute( 'target' ) ) {
+                $tags->set_attribute( 'target', '_blank' );
+            }
+            $tags->set_attribute( 'data-ace-ad-link', '1' );
+        }
+        return $tags->get_updated_html();
     }
 
     private static function eager_images( string $html ): string {

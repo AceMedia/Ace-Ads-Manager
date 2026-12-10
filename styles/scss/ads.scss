@@ -102,6 +102,7 @@
 	inset: 0;
 	z-index: 10;
 
+
 	&:focus-visible {
 		outline: 3px solid #fff;
 		outline-offset: -3px;
@@ -408,4 +409,11 @@ html.ace-ads-no-snow .ace-ads-snow-canvas {
 	@media (min-width: 601px) and (max-width: 781px) {
 		margin-top: -24px !important;
 	}
+}
+
+// Links inside a creative's blocks sit above the whole-ad link, so each one can be clicked
+// (and is tracked as itself); the rest of the creative still clicks through to the ad link.
+.ace-ad--image-creative .ace-ad__creative a {
+	position: relative;
+	z-index: 11;
 }

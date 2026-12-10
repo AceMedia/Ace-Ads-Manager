@@ -82,6 +82,19 @@ final class Ace_Ads_Analytics {
         ), ARRAY_A ) ?: [];
     }
 
+    /** Clicks per ad and link (the whole-ad link or a link inside the ad's blocks). */
+    public static function by_link( array $f, int $limit = 50 ): array {
+        global $wpdb;
+        $sql = 'SELECT ad_id, link_url, COUNT(*) clicks FROM ' . Ace_Ads_Tracking::events_table() . " WHERE event = 'click' AND created_at BETWEEN %s AND %s";
+        $args = [ get_gmt_from_date( $f['from'] . ' 00:00:00' ), get_gmt_from_date( $f['to'] . ' 23:59:59' ) ];
+        if ( $f['ad'] ) {
+            $sql   .= ' AND ad_id = %d';
+            $args[] = (int) $f['ad'];
+        }
+        $args[] = $limit;
+        return (array) $wpdb->get_results( $wpdb->prepare( $sql . ' GROUP BY ad_id, link_url ORDER BY clicks DESC LIMIT %d', $args ), ARRAY_A );
+    }
+
     public static function rate( int $part, int $whole ): string {
         return $whole ? number_format_i18n( 100 * $part / $whole, 2 ) . '%' : '—';
     }
@@ -150,6 +163,30 @@ final class Ace_Ads_Analytics {
             return '<a href="' . esc_url( (string) get_permalink( (int) $k ) ) . '" target="_blank" rel="noopener">' . esc_html( get_the_title( (int) $k ) ?: '#' . $k ) . '</a>';
         } );
         $this->table( __( 'By device', 'ace-ads-manager' ), self::breakdown( $f, 'device' ), 'esc_html' );
+        $links = self::by_link( $f );
+        ?>
+        <h3><?php esc_html_e( 'Clicks by link', 'ace-ads-manager' ); ?></h3>
+        <p class="description"><?php esc_html_e( 'Every link inside an ad is tracked: the whole-ad link and links within its blocks (buttons, linked images, text links). Clicks recorded before version 0.8.0 have no link.', 'ace-ads-manager' ); ?></p>
+        <table class="widefat striped ace-ads-table">
+            <thead><tr>
+                <th><?php esc_html_e( 'Ad', 'ace-ads-manager' ); ?></th>
+                <th><?php esc_html_e( 'Link', 'ace-ads-manager' ); ?></th>
+                <th><?php esc_html_e( 'Clicks', 'ace-ads-manager' ); ?></th>
+            </tr></thead>
+            <tbody>
+            <?php if ( empty( $links ) ) : ?>
+                <tr><td colspan="3"><?php esc_html_e( 'No clicks for this range.', 'ace-ads-manager' ); ?></td></tr>
+            <?php endif; ?>
+            <?php foreach ( $links as $row ) : ?>
+                <tr>
+                    <td><?php echo esc_html( get_the_title( (int) $row['ad_id'] ) ?: '#' . (int) $row['ad_id'] ); ?></td>
+                    <td><?php echo '' !== $row['link_url'] ? '<code>' . esc_html( $row['link_url'] ) . '</code>' : esc_html__( '(not recorded)', 'ace-ads-manager' ); ?></td>
+                    <td><?php echo esc_html( number_format_i18n( (int) $row['clicks'] ) ); ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+        <?php
         $this->table( __( 'By day', 'ace-ads-manager' ), self::breakdown( $f, 'day', 400 ), static function ( $k ) {
             return esc_html( date_i18n( get_option( 'date_format' ), strtotime( $k ) ) );
         } );

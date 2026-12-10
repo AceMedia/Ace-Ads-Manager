@@ -42,7 +42,7 @@
 		} catch ( e ) {}
 	}
 
-	function push( event, ad, immediate ) {
+	function push( event, ad, immediate, link ) {
 		const key = `${ event }:${ ad.dataset.aceAd }:${ ad.dataset.aceSlot }`;
 		if ( event !== 'click' ) {
 			if ( seen.has( key ) ) {
@@ -50,8 +50,8 @@
 			}
 			seen.add( key );
 		}
-		queue.push( { e: event, ad: parseInt( ad.dataset.aceAd, 10 ), slot: ad.dataset.aceSlot || '', rule: ad.dataset.aceRule ?? '' } );
-		document.dispatchEvent( new CustomEvent( 'ace_ads_event', { detail: { event, adId: ad.dataset.aceAd, slot: ad.dataset.aceSlot } } ) );
+		queue.push( { e: event, ad: parseInt( ad.dataset.aceAd, 10 ), slot: ad.dataset.aceSlot || '', rule: ad.dataset.aceRule ?? '', link: link || '' } );
+		document.dispatchEvent( new CustomEvent( 'ace_ads_event', { detail: { event, adId: ad.dataset.aceAd, slot: ad.dataset.aceSlot, link: link || '' } } ) );
 		if ( immediate ) {
 			flush();
 		} else if ( ! timer ) {
@@ -64,6 +64,10 @@
 	const observer = 'IntersectionObserver' in window ? new IntersectionObserver( ( entries ) => {
 		entries.forEach( ( entry ) => {
 			const ad = entry.target;
+			if ( entry.isIntersecting && ad.dataset.aceHidden ) {
+				delete ad.dataset.aceHidden;
+				push( 'impression', ad, false );
+			}
 			if ( entry.isIntersecting && entry.intersectionRatio >= 0.5 ) {
 				if ( ! timers.has( ad ) ) {
 					timers.set( ad, setTimeout( () => {
@@ -78,13 +82,23 @@
 		} );
 	}, { threshold: [ 0, 0.5, 1 ] } ) : null;
 
+	function isShown( el ) {
+		return !! ( el.offsetWidth || el.offsetHeight || el.getClientRects().length );
+	}
+
 	function track( ad ) {
 		if ( ad.dataset.aceTracked ) {
 			return;
 		}
 		ad.dataset.aceTracked = '1';
 		if ( cfg.impressions ) {
-			push( 'impression', ad, false );
+			// An ad that is rendered but hidden (e.g. the slim half of a collapsible ad) only
+			// counts once it is shown; the observer below records it then.
+			if ( isShown( ad ) ) {
+				push( 'impression', ad, false );
+			} else {
+				ad.dataset.aceHidden = '1';
+			}
 			if ( observer ) {
 				observer.observe( ad );
 			}
@@ -96,13 +110,21 @@
 	}
 
 	if ( cfg.clicks ) {
-		document.addEventListener( 'click', ( event ) => {
-			const link = event.target.closest( '.ace-ad a' );
+		// Any link inside an ad counts: the whole-ad link and links inside its blocks (buttons,
+		// linked images, text links). Left click, keyboard and modifier clicks fire 'click';
+		// a middle click (open in new tab) only fires 'auxclick'.
+		const onClick = ( event ) => {
+			if ( event.type === 'auxclick' && event.button !== 1 ) {
+				return;
+			}
+			const link = event.target.closest && event.target.closest( '.ace-ad a[href]' );
 			const ad = link && link.closest( '[data-ace-ad]' );
 			if ( ad ) {
-				push( 'click', ad, true );
+				push( 'click', ad, true, link.href );
 			}
-		}, { passive: true, capture: true } );
+		};
+		document.addEventListener( 'click', onClick, { passive: true, capture: true } );
+		document.addEventListener( 'auxclick', onClick, { passive: true, capture: true } );
 	}
 
 	// Ads injected after load (infinite scroll, lazy blocks) are picked up too.

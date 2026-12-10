@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Ace_Ads_Tracking {
 
     const NS         = 'ace-ads/v1';
-    const DB_VERSION = '3';
+    const DB_VERSION = '4'; // 4: link_url, the link a click went to.
     const EVENTS     = [ 'impression', 'viewable', 'click' ];
     const CRON       = 'ace_ads_prune_events';
 
@@ -86,6 +86,7 @@ final class Ace_Ads_Tracking {
             referer_host varchar(191) NOT NULL DEFAULT '',
             visitor varchar(40) NOT NULL DEFAULT '',
             pageview varchar(32) NOT NULL DEFAULT '',
+            link_url varchar(255) NOT NULL DEFAULT '',
             created_at datetime NOT NULL,
             PRIMARY KEY  (id),
             UNIQUE KEY dedupe (pageview, ad_id, slot, event),
@@ -228,6 +229,8 @@ final class Ace_Ads_Tracking {
                 'ad_id'      => $ad_id,
                 'slot'       => substr( sanitize_key( (string) ( $raw['slot'] ?? '' ) ), 0, 64 ),
                 'rule_index' => isset( $raw['rule'] ) && '' !== $raw['rule'] ? max( -1, (int) $raw['rule'] ) : -1,
+                // Which link was clicked: the whole-ad link or one inside the ad's blocks.
+                'link_url'   => 'click' === $event && is_scalar( $raw['link'] ?? null ) ? substr( esc_url_raw( (string) $raw['link'], [ 'http', 'https' ] ), 0, 255 ) : '',
             ];
             if ( self::record( $row ) ) {
                 $stored++;
@@ -266,8 +269,8 @@ final class Ace_Ads_Tracking {
             $row['pageview'] = $row['pageview'] . ':' . substr( md5( (string) microtime( true ) . wp_rand() ), 0, 8 );
         }
         $inserted = $wpdb->query( $wpdb->prepare(
-            'INSERT IGNORE INTO ' . self::events_table() . ' (event, ad_id, slot, rule_index, post_id, view, post_type, term, device, referer_host, visitor, pageview, created_at) VALUES (%s, %d, %s, %d, %d, %s, %s, %s, %s, %s, %s, %s, %s)',
-            $row['event'], $row['ad_id'], $row['slot'], $row['rule_index'], $row['post_id'], $row['view'], $row['post_type'], $row['term'], $row['device'], $row['referer_host'], $row['visitor'], $row['pageview'], $row['created_at']
+            'INSERT IGNORE INTO ' . self::events_table() . ' (event, ad_id, slot, rule_index, post_id, view, post_type, term, device, referer_host, visitor, pageview, link_url, created_at) VALUES (%s, %d, %s, %d, %d, %s, %s, %s, %s, %s, %s, %s, %s, %s)',
+            $row['event'], $row['ad_id'], $row['slot'], $row['rule_index'], $row['post_id'], $row['view'], $row['post_type'], $row['term'], $row['device'], $row['referer_host'], $row['visitor'], $row['pageview'], (string) ( $row['link_url'] ?? '' ), $row['created_at']
         ) );
         if ( ! $inserted ) {
             return false;
