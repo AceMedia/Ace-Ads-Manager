@@ -2,6 +2,9 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.7.5 - 10 December 2026
+- Main-column header slot sits under the content tabs on phones and small tablets instead of over them.
+
 ## 0.7.4 - 10 December 2026
 - Main-column header slot runs edge to edge across the main panel and flush with the ticker or header above.
 

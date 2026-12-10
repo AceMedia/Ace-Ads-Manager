@@ -398,4 +398,9 @@ html.ace-ads-no-snow .ace-ads-snow-canvas {
 	@media (max-width: 1024px) {
 		margin: -24px -16px 1rem !important;
 	}
+
+	// Phones and small tablets show tabs above the columns: sit under them, not over them.
+	@media (max-width: 781px) {
+		margin-top: 0 !important;
+	}
 }
