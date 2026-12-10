@@ -636,20 +636,17 @@ body.ace-ads-frost {
 	clear: both;
 }
 
-// A strip the header slot runs up behind (header_slot_under): above the ad, clear, light text.
+// A strip the header slot runs up behind (header_slot_under): above the ad on a soft frosted band,
+// so it reads over any artwork while the picture still shows through.
 .ace-ads-over-banner {
 	position: relative;
 	z-index: 3;
-	background: transparent !important;
-	-webkit-backdrop-filter: none !important;
-	backdrop-filter: none !important;
+	background: rgba(255, 255, 255, .5) !important;
+	-webkit-backdrop-filter: blur(12px) saturate(1.4);
+	backdrop-filter: blur(12px) saturate(1.4);
 	border-color: transparent !important;
+}
 
-	&,
-	a,
-	span,
-	li {
-		color: #fff !important;
-		text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
-	}
+html.pp-dark-mode .ace-ads-over-banner {
+	background: rgba(0, 0, 0, .5) !important;
 }
