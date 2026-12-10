@@ -531,9 +531,10 @@ final class Ace_Ads_Creative {
             return;
         }
         $js = <<<'JS'
-(function(s){function f(){var w=document.querySelector('.ace-ads-below-header'),u;try{u=document.querySelector(s)}catch(e){return}if(!w||!u||!w.querySelector('[data-ace-ad]'))return;w.style.removeProperty('margin-top');var b=u.getBoundingClientRect(),a=w.getBoundingClientRect().top;if(b.bottom>a+1){return}var m=parseFloat(getComputedStyle(w).marginTop)||0;w.style.setProperty('margin-top',(m-(a-b.top))+'px','important');w.style.setProperty('--ace-ads-inset-top',Math.round(b.height)+'px');u.classList.add('ace-ads-over-banner');var h=document.documentElement;h.classList.add('ace-ads-banner-under');h.style.setProperty('--ace-ads-banner-h',Math.round(w.getBoundingClientRect().height-b.height)+'px')}f();addEventListener('load',f);var t;addEventListener('resize',function(){clearTimeout(t);t=setTimeout(f,100)})})
+(function(s,q){function f(){var w=document.querySelector('.ace-ads-below-header'),u;try{u=document.querySelector(s)}catch(e){return}if(!w||!u||!w.querySelector('[data-ace-ad]'))return;w.style.removeProperty('margin-top');var b=u.getBoundingClientRect(),a=w.getBoundingClientRect().top;if(b.bottom>a+1){return}var m=parseFloat(getComputedStyle(w).marginTop)||0;w.style.setProperty('margin-top',(m-(a-b.top))+'px','important');w.style.setProperty('--ace-ads-inset-top',Math.round(b.height)+'px');u.classList.add('ace-ads-over-banner');var h=document.documentElement;h.classList.add('ace-ads-banner-under');h.style.setProperty('--ace-ads-banner-h',Math.round(w.getBoundingClientRect().height)+'px');if(q){try{var e=document.querySelector(q)}catch(x){}if(e){e.style.removeProperty('top');if(getComputedStyle(e).position==='static')e.style.position='relative';var d=w.getBoundingClientRect().bottom-e.getBoundingClientRect().top;if(d>0)e.style.setProperty('top',Math.round(d)+'px','important')}}}f();addEventListener('load',f);var t;addEventListener('resize',function(){clearTimeout(t);t=setTimeout(f,100)})})
 JS;
-        echo '<script>' . $js . '(' . wp_json_encode( $sel ) . ');</script>' . "\n";
+        $push = trim( (string) Ace_Ads_Manager_Settings::get( 'header_slot_push', '' ) );
+        echo '<script>' . $js . '(' . wp_json_encode( $sel ) . ',' . wp_json_encode( $push ) . ');</script>' . "\n";
     }
 
     /**

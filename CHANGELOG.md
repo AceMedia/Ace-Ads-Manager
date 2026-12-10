@@ -5,7 +5,7 @@ Plain-English record of what changed in each release. Dates are when the version
 ## 0.9.2
 
 - Run behind: the strip over the ad (the breadcrumbs, say) sits on a soft 50% white blurred band and keeps its own text colours; dark mode uses a dark band.
-- Run behind: the ad's height is passed to the page as --ace-ads-banner-h, so a theme can move a header picture below it.
+- New "Move this below the run-behind header slot" setting: a picture the ad would cover, such as a post's blurred featured image header, starts at the bottom of the ad instead. The ad's height is also passed to the page as --ace-ads-banner-h.
 
 ## 0.9.1
 

@@ -67,6 +67,14 @@ final class Ace_Ads_Manager_Settings {
                 'help' => "A CSS selector for a strip that sits above the header slot on single posts and pages, such as the breadcrumbs. The ad's background runs up behind it, and the ad pads its content and buttons by the strip's height (the --ace-ads-inset-top custom property). Empty turns it off.",
                 'default' => "",
             ],
+            'header_slot_push' => [
+                'tab' => "slots",
+                'section' => "slots-list",
+                'type' => "text",
+                'label' => "Move this below the run-behind header slot",
+                'help' => "Optional, with the option above: a CSS selector for a picture the ad would otherwise cover, such as a post's blurred featured image header. It is moved down to start at the bottom of the ad, without changing the page flow. Empty leaves it.",
+                'default' => "",
+            ],
             'header_slot_mode' => [
                 'tab' => "slots",
                 'section' => "slots-list",
