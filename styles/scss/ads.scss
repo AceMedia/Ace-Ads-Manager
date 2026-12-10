@@ -120,19 +120,23 @@
 	margin: 0;
 }
 
-// Page skin: fixed behind the page. The doubled body selector outranks themes that
-// position every body child (e.g. body.has-background > * { position: relative }).
+// Page skin: spans the whole page behind the content, so its message scrolls away with the
+// reveal band; a creative keeps its background in view with a sticky layer. The doubled body
+// selector outranks themes that position every body child (body.x > * { position: relative }).
+body.ace-ads-has-skin { position: relative; }
+
 body.ace-ads-has-skin > .ace-ads-skin {
-	position: fixed;
+	position: absolute;
 	inset: 0;
 	z-index: 0;
 	margin: 0;
-	overflow: hidden;
+	overflow: clip; // Not hidden: that would make it a scroll container and stop sticky layers inside.
 
 	> .ace-ad {
 		position: absolute;
 		inset: var(--ace-ads-skin-top, 0px) 0 0 var(--ace-ads-skin-left, 0px);
 		height: auto;
+		overflow: clip;
 	}
 
 	.ace-ad__creative { height: 100%; }
@@ -150,4 +154,59 @@ body.ace-ads-has-skin .wp-site-blocks > :not(.ace-ads-skin-reveal) { pointer-eve
 .ace-ads-skin-reveal {
 	height: var(--ace-ads-skin-reveal, 0px);
 	pointer-events: none; // Clicks reach the skin's link underneath.
+}
+
+// Collapsible ads: full and slim versions, one shown, with a toggle over the top-right corner.
+.ace-ad-collapsible {
+	position: relative;
+
+	&:not(.is-collapsed) > .ace-ad-collapsible__slim,
+	&.is-collapsed > .ace-ad-collapsible__full {
+		display: none;
+	}
+}
+
+.ace-ad-collapsible__toggle {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	z-index: 20;
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	margin: 0;
+	padding: 0;
+	border: 1px solid rgba(255, 255, 255, .7);
+	border-radius: 50%;
+	background: rgba(0, 0, 0, .55);
+	color: #fff;
+	cursor: pointer;
+
+	// Larger hit area than the visible circle.
+	&::after {
+		content: "";
+		position: absolute;
+		inset: -8px;
+	}
+
+	span {
+		width: 7px;
+		height: 7px;
+		border: solid currentColor;
+		border-width: 2px 2px 0 0;
+		transform: translateY(2px) rotate(-45deg); // Chevron up: make smaller.
+	}
+
+	&:hover { background: rgba(0, 0, 0, .8); }
+
+	&:focus-visible {
+		outline: 3px solid #fff;
+		outline-offset: 2px;
+		box-shadow: 0 0 0 5px #000;
+	}
+}
+
+.ace-ad-collapsible.is-collapsed .ace-ad-collapsible__toggle span {
+	transform: translateY(-2px) rotate(135deg); // Chevron down: show the full advert.
 }

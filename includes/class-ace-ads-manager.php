@@ -24,6 +24,8 @@ final class Ace_Ads_Manager {
     const META_IMAGE_MODE = '_ace_ad_image_mode';
     const META_RULES      = '_ace_ad_rules';
     const META_REL        = '_ace_ad_rel';
+    const META_CSS        = '_ace_ad_css';
+    const META_COLLAPSE   = '_ace_ad_collapse_to';
 
     private static $instance = null;
 
@@ -126,6 +128,26 @@ final class Ace_Ads_Manager {
         register_post_meta( self::POST_TYPE, self::META_END, $string );
         register_post_meta( self::POST_TYPE, self::META_IMAGE_MODE, $string );
         register_post_meta( self::POST_TYPE, self::META_REL, $string );
+        // Creative CSS is printed as-is with the ad, so only people trusted with unfiltered HTML may set it.
+        register_post_meta( self::POST_TYPE, self::META_CSS, [
+            'type'              => 'string',
+            'single'            => true,
+            'show_in_rest'      => true,
+            'sanitize_callback' => [ 'Ace_Ads_Creative', 'sanitise_css' ],
+            'auth_callback'     => static function () {
+                return current_user_can( 'unfiltered_html' );
+            },
+        ] );
+        register_post_meta( self::POST_TYPE, self::META_COLLAPSE, [
+            'type'              => 'integer',
+            'single'            => true,
+            'show_in_rest'      => true,
+            'default'           => 0,
+            'sanitize_callback' => 'absint',
+            'auth_callback'     => static function () {
+                return current_user_can( 'edit_posts' );
+            },
+        ] );
         register_post_meta( self::POST_TYPE, self::META_RULES, [
             'type'              => 'array',
             'single'            => true,

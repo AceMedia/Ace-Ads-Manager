@@ -2,6 +2,16 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.5.0 - 10 December 2026
+- Creative CSS field on HTML creatives (needs unfiltered HTML to edit), printed once where the ad shows, so a creative can be built from ordinary blocks.
+- Collapsible ads: "Visitors can collapse it to" another ad adds a button that swaps them; the choice is remembered and applied before paint.
+- Animated creatives: CSS keyed on .ace-ad--anim.is-inview plays when the ad comes into view, never under reduced motion; collapsing replays the entrance.
+- Images in header and skin slots load eagerly.
+
+## 0.4.2 - 10 December 2026
+- Page skin spans the page behind the content instead of being fixed, so its message scrolls away with the reveal band; creatives keep their background in view with a sticky layer.
+- Skin wrappers clip instead of hiding overflow, so sticky layers inside them work.
+
 ## 0.4.1 - 10 December 2026
 - Page skin works under themes that position every body child: it stays fixed behind the page instead of pushing it down.
 - A transparent reveal band after the header shows the top of the skin; clicks there reach the skin's link.

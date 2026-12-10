@@ -56,7 +56,10 @@ final class Ace_Ads_Creative {
         ] );
         $copy = (string) apply_filters( 'the_content', $ad->post_content );
 
-        $html  = '<aside class="' . esc_attr( implode( ' ', $classes ) ) . '" data-ace-ad="' . (int) $ad->ID . '" data-ace-slot="' . esc_attr( $slot ) . '" data-ace-rule="' . (int) ( $context['rule_index'] ?? -1 ) . '"';
+        $copy = self::above_fold( $slot ) ? self::eager_images( $copy ) : $copy;
+
+        $html  = self::css_for( $ad->ID );
+        $html .= '<aside class="' . esc_attr( implode( ' ', $classes ) ) . '" data-ace-ad="' . (int) $ad->ID . '" data-ace-slot="' . esc_attr( $slot ) . '" data-ace-rule="' . (int) ( $context['rule_index'] ?? -1 ) . '"';
         $html .= $market ? ' data-ace-market="' . esc_attr( $market ) . '"' : '';
         $html .= ' aria-label="' . esc_attr__( 'Advertisement', 'ace-ads-manager' ) . '">';
         $html .= '<div class="ace-ad__creative">' . $copy . '</div>'; // Block content, rendered as post content is.
@@ -69,11 +72,107 @@ final class Ace_Ads_Creative {
             $html .= '<a class="ace-ad__creative-link" href="' . esc_url( $link ) . '" rel="' . esc_attr( $rel ) . '"' . $target . ' aria-label="' . esc_attr( $label ) . '"></a>';
         }
         $html .= '</aside>';
+        if ( false !== strpos( (string) get_post_meta( $ad->ID, Ace_Ads_Manager::META_CSS, true ), 'ace-ad--anim' ) ) {
+            $html .= '<script>' . self::anim_boot() . '</script>';
+        }
 
         if ( ! $market && false !== strpos( $copy, 'ace-ad-market--' ) ) {
             self::enqueue_market();
         }
         return $html;
+    }
+
+    // ---------------------------------------------------------------- creative CSS
+
+    /** CSS stored with an ad: no markup, no way out of the style element. */
+    public static function sanitise_css( $css ): string {
+        $css = wp_check_invalid_utf8( (string) $css );
+        $css = str_replace( [ '<', '>' ], [ '', '>' ], $css ); // '>' stays for child combinators; '<' cannot start a tag.
+        return trim( preg_replace( '#/\*\s*</?style.*?\*/#is', '', $css ) );
+    }
+
+    /** The ad's CSS, once per page however many times the ad renders. */
+    public static function css_for( int $ad_id ): string {
+        static $printed = [];
+        if ( isset( $printed[ $ad_id ] ) ) {
+            return '';
+        }
+        $css = self::sanitise_css( (string) get_post_meta( $ad_id, Ace_Ads_Manager::META_CSS, true ) );
+        if ( '' === $css ) {
+            return '';
+        }
+        $printed[ $ad_id ] = true;
+        return '<style id="ace-ad-css-' . (int) $ad_id . '">' . $css . '</style>'; // Sanitised above: no '<'.
+    }
+
+    /** Header and skin slots are above the fold: their images must not wait for lazy loading. */
+    private static function above_fold( string $slot ): bool {
+        $slot = sanitize_key( $slot );
+        return '' !== $slot && in_array( $slot, [
+            sanitize_key( (string) Ace_Ads_Manager_Settings::get( 'header_slot', '' ) ),
+            sanitize_key( (string) Ace_Ads_Manager_Settings::get( 'skin_slot', '' ) ),
+        ], true );
+    }
+
+    private static function eager_images( string $html ): string {
+        $tags = new WP_HTML_Tag_Processor( $html );
+        while ( $tags->next_tag( 'img' ) ) {
+            $tags->set_attribute( 'loading', 'eager' );
+        }
+        return $tags->get_updated_html();
+    }
+
+    // ---------------------------------------------------------------- collapsible
+
+    /**
+     * An ad with a "collapses to" ad: both render, a button swaps them and the visitor's choice is
+     * remembered. A tiny inline script applies a remembered choice before paint, so nothing shifts.
+     */
+    public static function collapsible( int $ad_id, int $to, string $slot, array $context, string $full ): string {
+        if ( $to === $ad_id || Ace_Ads_Manager::POST_TYPE !== get_post_type( $to ) || ! ( Ace_Ads_Manager::is_live( $to ) || self::$preview ) ) {
+            return $full;
+        }
+        $slim = Ace_Ads_Render::ad( $to, $slot, array_merge( $context, [ 'no_collapse' => true ] ) );
+        if ( '' === $slim ) {
+            return $full;
+        }
+        $key = $ad_id . '-' . $to;
+        $id  = 'ace-ad-collapsible-' . $key;
+        self::enqueue_collapse();
+        return '<div class="ace-ad-collapsible" id="' . esc_attr( $id ) . '" data-ace-collapse="' . esc_attr( $key ) . '">'
+            . '<div class="ace-ad-collapsible__full">' . $full . '</div>'
+            . '<div class="ace-ad-collapsible__slim">' . $slim . '</div>'
+            . '<button type="button" class="ace-ad-collapsible__toggle" aria-expanded="true" aria-controls="' . esc_attr( $id ) . '"'
+            . ' data-label-collapse="' . esc_attr__( 'Make this advert smaller', 'ace-ads-manager' ) . '"'
+            . ' data-label-expand="' . esc_attr__( 'Show the full advert', 'ace-ads-manager' ) . '"'
+            . ' aria-label="' . esc_attr__( 'Make this advert smaller', 'ace-ads-manager' ) . '"><span aria-hidden="true"></span></button>'
+            . '</div>'
+            . '<script>' . self::collapse_boot() . '</script>';
+    }
+
+    /**
+     * Animated creatives: their CSS keys entrance animations on .ace-ad--anim.is-inview. This runs
+     * straight after the ad, before paint: it only opts the ad in where motion is welcome and an
+     * observer exists, so without it (or with reduced motion) the creative simply shows, still.
+     */
+    private static function anim_boot(): string {
+        return "(function(w){var s=document.currentScript,a=s&&s.previousElementSibling;if(!a||!('IntersectionObserver' in w)||(w.matchMedia&&w.matchMedia('(prefers-reduced-motion: reduce)').matches))return;a.classList.add('ace-ad--anim');new IntersectionObserver(function(es,o){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('is-inview');o.unobserve(e.target)}})},{threshold:.2}).observe(a)})(window);";
+    }
+
+    /** Applies a remembered choice synchronously, right after the markup it changes. */
+    private static function collapse_boot(): string {
+        return "(function(w){var s=document.currentScript,e=s&&s.previousElementSibling;if(!e)return;try{if(localStorage.getItem('ace_ads_collapsed_'+e.getAttribute('data-ace-collapse'))==='1'){e.classList.add('is-collapsed');var b=e.querySelector('.ace-ad-collapsible__toggle');b.setAttribute('aria-expanded','false');b.setAttribute('aria-label',b.getAttribute('data-label-expand'))}}catch(x){}})(window);";
+    }
+
+    private static function enqueue_collapse(): void {
+        static $done = false;
+        if ( $done ) {
+            return;
+        }
+        $done       = true;
+        $asset_file = ACE_ADS_PATH . 'build/collapse.asset.php';
+        $asset      = file_exists( $asset_file ) ? include $asset_file : [ 'dependencies' => [], 'version' => ACE_ADS_VERSION ];
+        wp_enqueue_script( 'ace-ads-collapse', ACE_ADS_URL . 'build/collapse.js', $asset['dependencies'] ?? [], $asset['version'] ?? ACE_ADS_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
     }
 
     private static function enqueue_market(): void {

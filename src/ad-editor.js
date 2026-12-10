@@ -11,6 +11,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import {
 	TextControl,
 	SelectControl,
+	TextareaControl,
 	CheckboxControl,
 	Button,
 	ComboboxControl,
@@ -36,6 +37,8 @@ const META = {
 	rel: '_ace_ad_rel',
 	image: '_ace_ad_image_mode',
 	rules: '_ace_ad_rules',
+	css: '_ace_ad_css',
+	collapse: '_ace_ad_collapse_to',
 };
 
 const TYPES_WITH_VALUES = {
@@ -92,8 +95,49 @@ function OfferPanel() {
 					onChange={ ( v ) => set( META.image, v ) }
 					__nextHasNoMarginBottom
 				/>
+				{ meta[ META.image ] === 'creative' && <CreativeFields meta={ meta } set={ set } /> }
 			</VStack>
 		</PluginDocumentSettingPanel>
+	);
+}
+
+function CreativeFields( { meta, set } ) {
+	const postId = useSelect( ( select ) => select( 'core/editor' ).getCurrentPostId(), [] );
+	const ads = useSelect(
+		( select ) =>
+			select( 'core' ).getEntityRecords( 'postType', 'ace_ad', {
+				per_page: 100,
+				status: 'publish,draft,future,pending,private',
+				_fields: 'id,title',
+				context: 'edit',
+			} ) || [],
+		[]
+	);
+	const options = [ { value: '0', label: __( 'Does not collapse', 'ace-ads-manager' ) } ].concat(
+		ads
+			.filter( ( ad ) => ad.id !== postId )
+			.map( ( ad ) => ( { value: String( ad.id ), label: ad.title?.raw || `#${ ad.id }` } ) )
+	);
+	return (
+		<>
+			<SelectControl
+				label={ __( 'Visitors can collapse it to', 'ace-ads-manager' ) }
+				value={ String( meta[ META.collapse ] || 0 ) }
+				options={ options }
+				onChange={ ( v ) => set( META.collapse, parseInt( v, 10 ) || 0 ) }
+				help={ __( 'Adds a button that swaps this ad for a slimmer one (e.g. a slimline). The choice is remembered.', 'ace-ads-manager' ) }
+				__nextHasNoMarginBottom
+			/>
+			<TextareaControl
+				label={ __( 'Creative CSS', 'ace-ads-manager' ) }
+				value={ meta[ META.css ] || '' }
+				onChange={ ( v ) => set( META.css, v ) }
+				rows={ 8 }
+				className="ace-ad-css-field"
+				help={ __( 'Layout for the blocks in this ad, printed only where the ad shows. Scope every rule to a class on the ad’s outer Group block.', 'ace-ads-manager' ) }
+				__nextHasNoMarginBottom
+			/>
+		</>
 	);
 }
 

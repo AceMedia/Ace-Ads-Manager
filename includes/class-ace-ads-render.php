@@ -108,6 +108,10 @@ final class Ace_Ads_Render {
 
         if ( Ace_Ads_Creative::MODE === $image_mode ) {
             $html = Ace_Ads_Creative::render( $ad, $slot, $context, $link, $rel, $target );
+            $to   = (int) get_post_meta( $ad_id, Ace_Ads_Manager::META_COLLAPSE, true );
+            if ( $to && empty( $context['no_collapse'] ) ) {
+                $html = Ace_Ads_Creative::collapsible( $ad_id, $to, $slot, $context, $html );
+            }
             return (string) apply_filters( 'ace_ads_render_html', $html, $ad_id, $slot, $context );
         }
 

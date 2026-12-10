@@ -10,7 +10,7 @@ const base = Array.isArray( defaultConfig ) ? defaultConfig[ 0 ] : defaultConfig
 const defaultEntry = typeof base.entry === 'function' ? base.entry() : base.entry || {};
 
 const extra = {};
-for ( const name of [ 'admin', 'batch-editor', 'ad-editor', 'view', 'market' ] ) {
+for ( const name of [ 'admin', 'batch-editor', 'ad-editor', 'view', 'market', 'collapse' ] ) {
 	const file = path.resolve( __dirname, `src/${ name }.js` );
 	if ( fs.existsSync( file ) ) {
 		extra[ name ] = file;
