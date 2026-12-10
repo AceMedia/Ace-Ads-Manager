@@ -49,7 +49,7 @@ final class Ace_Ads_Creative {
 
     public function __construct() {
         add_action( 'template_redirect', [ __CLASS__, 'start_preview' ], 0 );
-        add_filter( 'render_block_core/template-part', [ __CLASS__, 'after_header' ], 20, 2 );
+        add_filter( 'render_block', [ __CLASS__, 'after_header' ], 20, 2 );
         add_filter( 'body_class', [ __CLASS__, 'body_class' ] );
         add_action( 'wp_body_open', [ __CLASS__, 'print_skin' ], 5 );
         add_action( 'wp_body_open', [ __CLASS__, 'print_strip' ], 6 );
@@ -221,27 +221,43 @@ final class Ace_Ads_Creative {
 
     // ---------------------------------------------------------------- automatic slots
 
-    public static function after_header( $html, $block ) {
-        static $done = false;
-        $slot = sanitize_key( (string) Ace_Ads_Manager_Settings::get( 'header_slot', '' ) );
-        $html = self::skin_reveal( $html, $block );
-        if ( $done || '' === $slot || is_admin() || 'header' !== ( $block['attrs']['slug'] ?? '' ) || '' === trim( (string) $html ) ) {
-            return $html;
+    /**
+     * Where the header slot (and a skin's reveal band) go: straight after the header template part,
+     * or after a chosen block (e.g. a ticker under the header) on templates that contain it.
+     */
+    private static function is_anchor( array $block ): bool {
+        static $after = null;
+        if ( null === $after ) {
+            $name  = trim( (string) Ace_Ads_Manager_Settings::get( 'header_slot_after', '' ) );
+            $after = '';
+            if ( preg_match( '#^[a-z0-9-]+/[a-z0-9-]+$#', $name ) ) {
+                global $_wp_current_template_content;
+                if ( is_string( $_wp_current_template_content ) && false !== strpos( $_wp_current_template_content, '<!-- wp:' . $name . ' ' ) || ( is_string( $_wp_current_template_content ) && false !== strpos( $_wp_current_template_content, '<!-- wp:' . $name . '/' ) ) ) {
+                    $after = $name;
+                }
+            }
         }
-        $done = true;
-        $ad   = self::slot( $slot );
-        // Wrapped so the theme's block gap never opens a strip between the header and the ad.
-        return '' === $ad ? $html : $html . '<div class="ace-ads-below-header">' . $ad . '</div>';
+        if ( '' !== $after ) {
+            return $after === ( $block['blockName'] ?? '' );
+        }
+        return 'core/template-part' === ( $block['blockName'] ?? '' ) && 'header' === ( $block['attrs']['slug'] ?? '' );
     }
 
-    /** A transparent band after the header, so the top of a page skin shows above the content. */
-    public static function skin_reveal( $html, $block ) {
+    public static function after_header( $html, $block ) {
         static $done = false;
-        if ( $done || 'header' !== ( $block['attrs']['slug'] ?? '' ) || '' === self::skin_html() || 'header' !== ( $block['attrs']['slug'] ?? '' ) || '' === trim( (string) $html ) ) {
+        if ( $done || is_admin() || ! is_array( $block ) || ! self::is_anchor( $block ) || '' === trim( (string) $html ) ) {
             return $html;
         }
         $done = true;
-        return $html . '<div class="ace-ads-skin-reveal" aria-hidden="true"></div>';
+        $out  = $html;
+        if ( '' !== self::skin_html() ) {
+            // A transparent band, so the top of a page skin shows above the content.
+            $out .= '<div class="ace-ads-skin-reveal" aria-hidden="true"></div>';
+        }
+        $slot = sanitize_key( (string) Ace_Ads_Manager_Settings::get( 'header_slot', '' ) );
+        $ad   = '' === $slot ? '' : self::slot( $slot );
+        // Wrapped so the theme's block gap never opens a strip between the header (or ticker) and the ad.
+        return '' === $ad ? $out : $out . '<div class="ace-ads-below-header">' . $ad . '</div>';
     }
 
     /** A CSS length from settings: numbers, units, var(), calc(), clamp(), min(), max() only. */

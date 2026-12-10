@@ -2,6 +2,9 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.7.1 - 10 December 2026
+- The header slot (and a skin's reveal band) can sit after a chosen block such as a ticker under the header (Settings > Slots: "Place the header slot after this block").
+
 ## 0.7.0 - 10 December 2026
 - The site-wide "Snow settles" setting now takes effect (it was only honoured in setups).
 - Page background: a seasonal picture behind the whole site, shown around the content in the header band and side gutters, with snow falling over it. Pick it by attachment ID, set its position, and choose whether it stays put while scrolling. A skin ad replaces it while it shows. A WebP copy is used when one exists.

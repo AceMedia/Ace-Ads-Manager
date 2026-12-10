@@ -51,6 +51,14 @@ final class Ace_Ads_Manager_Settings {
                 'help' => "A slug from the list above, shown as a fixed background behind the whole page (visible wherever the theme leaves the page background clear). Empty turns it off.",
                 'default' => "",
             ],
+            'header_slot_after' => [
+                'tab' => "slots",
+                'section' => "slots-list",
+                'type' => "text",
+                'label' => "Place the header slot after this block",
+                'help' => "A block name such as bet-api/bet-ticker. On templates that contain it, the header slot (and a skin's reveal band) go straight after it instead of straight after the header. Empty: after the header.",
+                'default' => "",
+            ],
             'strip_slot' => [
                 'tab' => "slots",
                 'section' => "slots-list",
