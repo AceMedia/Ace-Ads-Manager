@@ -2,6 +2,9 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.8.3 - 10 December 2026
+- With a page background or skin, the main content and footer keep the page colour by default (zero specificity, so themes can style it differently), so the picture shows around the content and text stays readable on any theme.
+
 ## 0.8.2 - 10 December 2026
 - Short demo links: `?ad-demo=<setup-name>-<random>` stored on the site with their expiry, instead of the setup encoded in the URL. Older long links keep working until they expire.
 
