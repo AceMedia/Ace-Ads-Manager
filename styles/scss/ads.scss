@@ -266,23 +266,61 @@ html.ace-ads-no-snow .ace-ads-snow-canvas {
 	pointer-events: none;
 }
 
-body > .ace-ads-lights.ace-ads-lights {
-	position: fixed;
-	top: var(--ace-ads-skin-top, 0px);
-	left: var(--ace-ads-skin-left, 0px);
-	right: 0;
-	z-index: 49;
-	height: var(--ace-ads-lights-h, 16px);
-	background: var(--ace-ads-lights) repeat-x 0 0 / auto 100%;
+// Fairy lights: in the page after the header (or ticker), overlapping the ad below, then held
+// under the fixed header while scrolling (sticky). A blurred copy glows and alternate bulbs
+// twinkle; both animate opacity only, so the compositor does the work.
+.ace-ads-lights {
+	--h: var(--ace-ads-lights-h, 16px);
+	position: sticky;
+	top: var(--ace-ads-lights-top, 0px);
+	z-index: 50;
+	height: var(--h);
+	margin: 0 0 calc(-1 * var(--h)) !important;
 	pointer-events: none;
+	background: var(--ace-ads-lights) repeat-x 0 0 / auto 100%;
+
+	&::before,
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: inherit;
+		pointer-events: none;
+	}
+
+	// Glow: a soft, brighter copy behind the bulbs.
+	&::before {
+		inset: -40% 0;
+		background-size: auto calc(100% / 1.8);
+		background-position: 0 50%;
+		filter: blur(4px) brightness(1.8) saturate(1.6);
+		opacity: .55;
+	}
+
+	// Twinkle: a brightened copy shown through stripes, so neighbouring bulbs alternate.
+	&::after {
+		filter: brightness(1.9) saturate(1.3);
+		opacity: 0;
+		-webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(var(--h) * 2.2), transparent calc(var(--h) * 2.2) calc(var(--h) * 4.4));
+		mask: repeating-linear-gradient(90deg, #000 0 calc(var(--h) * 2.2), transparent calc(var(--h) * 2.2) calc(var(--h) * 4.4));
+	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		animation: ace-ads-twinkle 1.6s ease-in-out infinite alternate;
+		&::before { animation: ace-ads-glow 2.6s ease-in-out infinite alternate; }
+		&::after { animation: ace-ads-sparkle 1.7s steps(1, end) infinite; }
 	}
 }
 
-@keyframes ace-ads-twinkle {
-	to { filter: brightness(1.35) saturate(1.2); }
+.wp-site-blocks > .ace-ads-lights { margin-block-start: 0 !important; }
+
+@keyframes ace-ads-glow {
+	from { opacity: .3; }
+	to { opacity: .8; }
+}
+
+@keyframes ace-ads-sparkle {
+	0%, 100% { opacity: 0; }
+	50% { opacity: 1; }
 }
 
 // Snow switch: beside the collapse toggle, or alone at the top-right of a top ad.

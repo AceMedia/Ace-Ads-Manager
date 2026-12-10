@@ -249,7 +249,7 @@ final class Ace_Ads_Creative {
             return $html;
         }
         $done = true;
-        $out  = $html;
+        $out  = $html . self::lights_html();
         if ( '' !== self::skin_html() ) {
             // A transparent band, so the top of a page skin shows above the content.
             $out .= '<div class="ace-ads-skin-reveal" aria-hidden="true"></div>';
@@ -361,10 +361,6 @@ final class Ace_Ads_Creative {
             echo '<div class="ace-ads-snow" aria-hidden="true" inert></div>';
             self::enqueue_effects();
         }
-        if ( $url ) {
-            $height = self::css_length( (string) Ace_Ads_Manager_Settings::get( 'deco_lights_height', '' ), 'clamp(12px, 1.1vw, 18px)' );
-            echo '<div class="ace-ads-lights" aria-hidden="true" inert style="' . esc_attr( '--ace-ads-lights:url(' . esc_url( $url ) . ');--ace-ads-lights-h:' . $height ) . '"></div>';
-        }
     }
 
     public static function decoration_classes( array $classes ): array {
@@ -443,6 +439,26 @@ final class Ace_Ads_Creative {
                 sanitize_key( (string) Ace_Ads_Manager_Settings::get( 'skin_slot', '' ) ),
             ] ) ),
         ] ) . ';', 'before' );
+    }
+
+    /**
+     * The fairy lights strip: in the page straight after the header (or the chosen block, e.g. a
+     * ticker), overlapping what follows, then sticky under the fixed header as the page scrolls.
+     * Decorative: inert and hidden from assistive technology. Glow and twinkle are opacity-only.
+     */
+    private static function lights_html(): string {
+        if ( ! self::decoration( 'lights' ) ) {
+            return '';
+        }
+        $id  = (int) Ace_Ads_Manager_Settings::get( 'deco_lights_image', 0 );
+        $url = $id ? (string) wp_get_attachment_image_url( $id, 'full' ) : '';
+        if ( '' === $url ) {
+            return '';
+        }
+        $height = self::css_length( (string) Ace_Ads_Manager_Settings::get( 'deco_lights_height', '' ), 'clamp(12px, 1.1vw, 18px)' );
+        $top    = self::css_length( (string) Ace_Ads_Manager_Settings::get( 'skin_top', '' ), '0px' );
+        $style  = '--ace-ads-lights:url(' . esc_url_raw( $url ) . ');--ace-ads-lights-h:' . $height . ';--ace-ads-lights-top:' . $top;
+        return '<div class="ace-ads-lights" aria-hidden="true" inert style="' . esc_attr( $style ) . '"></div>';
     }
 
     /** The "no snow" switch, offered beside an ad's other controls while snow is on. */

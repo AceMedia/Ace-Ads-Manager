@@ -2,6 +2,9 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.7.2 - 10 December 2026
+- Fairy lights sit in the page under the header (or the chosen block, e.g. a ticker) and stay put under the header when scrolling; they glow and twinkle using opacity-only animation.
+
 ## 0.7.1 - 10 December 2026
 - The header slot (and a skin's reveal band) can sit after a chosen block such as a ticker under the header (Settings > Slots: "Place the header slot after this block").
 
