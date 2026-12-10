@@ -26,6 +26,8 @@ final class Ace_Ads_Manager {
     const META_REL        = '_ace_ad_rel';
     const META_CSS        = '_ace_ad_css';
     const META_COLLAPSE   = '_ace_ad_collapse_to';
+    const META_VARIANT    = '_ace_ad_variant';
+    const META_VARIANTS   = '_ace_ad_variants';
 
     private static $instance = null;
 
@@ -41,11 +43,22 @@ final class Ace_Ads_Manager {
         require_once ACE_ADS_PATH . 'includes/class-ace-ads-render.php';
         require_once ACE_ADS_PATH . 'includes/class-ace-ads-tracking.php';
         require_once ACE_ADS_PATH . 'includes/class-ace-ads-creative.php';
+        foreach ( [ 'setups', 'blocks' ] as $optional ) { // Setups panel and ad-building blocks.
+            if ( file_exists( ACE_ADS_PATH . "includes/class-ace-ads-{$optional}.php" ) ) {
+                require_once ACE_ADS_PATH . "includes/class-ace-ads-{$optional}.php";
+            }
+        }
 
         new Ace_Ads_Rules();
         new Ace_Ads_Render();
         new Ace_Ads_Tracking();
         new Ace_Ads_Creative();
+        if ( class_exists( 'Ace_Ads_Setups' ) ) {
+            new Ace_Ads_Setups();
+        }
+        if ( class_exists( 'Ace_Ads_Blocks' ) ) {
+            new Ace_Ads_Blocks();
+        }
 
         add_action( 'init', [ $this, 'register_post_type' ] );
         add_action( 'init', [ $this, 'register_meta' ] );
@@ -138,6 +151,8 @@ final class Ace_Ads_Manager {
                 return current_user_can( 'unfiltered_html' );
             },
         ] );
+        register_post_meta( self::POST_TYPE, self::META_VARIANT, array_merge( $string, [ 'sanitize_callback' => 'sanitize_key' ] ) );
+        register_post_meta( self::POST_TYPE, self::META_VARIANTS, array_merge( $string, [ 'sanitize_callback' => 'sanitize_textarea_field' ] ) );
         register_post_meta( self::POST_TYPE, self::META_COLLAPSE, [
             'type'              => 'integer',
             'single'            => true,

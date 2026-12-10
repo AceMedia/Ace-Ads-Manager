@@ -2,6 +2,22 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.6.0 - 10 December 2026
+- Ad setups: a setup is ads per slot, background variants, market, collapsed state, lights and snow; editors preview it on any page, demo links are signed and expire.
+- Variants: an ad lists "slug|Label" variants; the chosen one is a class the creative's CSS styles (e.g. backgrounds without text).
+- Seasonal decorations: fairy lights fixed under the header and falling snow behind the content (over any skin), each a setting and a setup option. Snow drifts with scrolling, can settle along the bottom of top ads, and visitors can switch it off.
+- Strip slot under the header for decorative ads (no link, inert).
+- Long legal lines can scroll as a single-copy CSS marquee (still and wrapped for reduced motion).
+- Security: unsigned previews need edit_others_posts; demo links can only be made by editors.
+- Responsible gambling mark block: shows the UK or default mark from Settings > Ads Manager > Slots (automatic by market, or one fixed), fills its parent's height, aligns left, centre or right.
+- Ad terms block: small print in the standard style (12px minimum, Barlow Semi Condensed, white).
+- Block patterns for ads: "Layered creative (skeleton)" and "Legal footer", offered only when editing an ad.
+- The editor canvas shows an ad laid out with its Creative CSS, and updates as the CSS is typed.
+- Variants and a default variant can be set in the ad sidebar.
+
+## 0.6.0 - 10 December 2026
+- Ad setups: an admin bar menu and panel on the front end to preview any mix of ads, backgrounds, market and collapsed state, save it, and copy a signed 7-day demo link; REST routes under ace-ads/v1/setups and a Setups page under Ads.
+
 ## 0.5.0 - 10 December 2026
 - Creative CSS field on HTML creatives (needs unfiltered HTML to edit), printed once where the ad shows, so a creative can be built from ordinary blocks.
 - Collapsible ads: "Visitors can collapse it to" another ad adds a button that swaps them; the choice is remembered and applied before paint.

@@ -1,0 +1,20 @@
+.ace-ads-rg {
+	display: flex;
+	height: 100%;
+	align-items: center;
+
+	&--left { justify-content: flex-start; }
+	&--center { justify-content: center; }
+	&--right { justify-content: flex-end; }
+
+	img {
+		height: 100%;
+		width: auto;
+		max-width: 100%;
+		object-fit: contain;
+	}
+}
+
+.ace-ads-rg-placeholder {
+	min-height: 0;
+}

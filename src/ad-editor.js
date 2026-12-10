@@ -6,7 +6,7 @@ import { registerPlugin } from '@wordpress/plugins';
 import { PluginDocumentSettingPanel } from '@wordpress/editor';
 import { useEntityProp } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
-import { useState, useMemo } from '@wordpress/element';
+import { useState, useMemo, useEffect } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import {
 	TextControl,
@@ -39,7 +39,40 @@ const META = {
 	rules: '_ace_ad_rules',
 	css: '_ace_ad_css',
 	collapse: '_ace_ad_collapse_to',
+	variants: '_ace_ad_variants',
+	variant: '_ace_ad_variant',
 };
+
+/** Put the Creative CSS into the editor canvas (iframe, else the main document), replacing the last copy. */
+function applyLiveCss( css ) {
+	const frame = document.querySelector( 'iframe[name="editor-canvas"]' )?.contentDocument;
+	// No iframe (non-iframed editor): the canvas is the main document.
+	[ frame || document ].forEach( ( doc ) => {
+		if ( ! doc.head ) {
+			return;
+		}
+		let el = doc.getElementById( 'ace-ad-css-live' );
+		if ( ! el ) {
+			el = doc.createElement( 'style' );
+			el.id = 'ace-ad-css-live';
+			doc.head.appendChild( el );
+		}
+		el.textContent = css || '';
+	} );
+}
+
+/** "slug|Label" lines to options, matching Ace_Ads_Creative::variants(). */
+function parseVariants( text ) {
+	const out = [];
+	String( text || '' ).split( /\r\n|\r|\n/ ).forEach( ( line ) => {
+		const [ rawSlug, ...rest ] = line.split( '|' );
+		const slug = ( rawSlug || '' ).trim().toLowerCase().replace( /[^a-z0-9_-]/g, '' );
+		if ( slug && ! out.some( ( o ) => o.value === slug ) ) {
+			out.push( { value: slug, label: rest.join( '|' ).trim() || slug } );
+		}
+	} );
+	return out;
+}
 
 const TYPES_WITH_VALUES = {
 	post_type: 'post_types',
@@ -118,6 +151,14 @@ function CreativeFields( { meta, set } ) {
 			.filter( ( ad ) => ad.id !== postId )
 			.map( ( ad ) => ( { value: String( ad.id ), label: ad.title?.raw || `#${ ad.id }` } ) )
 	);
+	const css = meta[ META.css ] || '';
+	useEffect( () => {
+		applyLiveCss( css );
+		// The canvas iframe can mount after this runs; retry once it has had a moment.
+		const t = setTimeout( () => applyLiveCss( css ), 800 );
+		return () => clearTimeout( t );
+	}, [ css ] );
+	const variantOptions = parseVariants( meta[ META.variants ] );
 	return (
 		<>
 			<SelectControl
@@ -137,6 +178,24 @@ function CreativeFields( { meta, set } ) {
 				help={ __( 'Layout for the blocks in this ad, printed only where the ad shows. Scope every rule to a class on the ad’s outer Group block.', 'ace-ads-manager' ) }
 				__nextHasNoMarginBottom
 			/>
+			<TextareaControl
+				label={ __( 'Variants', 'ace-ads-manager' ) }
+				value={ meta[ META.variants ] || '' }
+				onChange={ ( v ) => set( META.variants, v ) }
+				rows={ 3 }
+				help={ __( 'One per line as slug|Label. The chosen variant is added as a class so Creative CSS can restyle the same blocks.', 'ace-ads-manager' ) }
+				__nextHasNoMarginBottom
+			/>
+			{ variantOptions.length > 0 && (
+				<SelectControl
+					label={ __( 'Default variant', 'ace-ads-manager' ) }
+					value={ meta[ META.variant ] || '' }
+					options={ [ { value: '', label: __( 'None', 'ace-ads-manager' ) }, ...variantOptions ] }
+					onChange={ ( v ) => set( META.variant, v ) }
+					help={ __( 'Shown unless an ad setup picks another.', 'ace-ads-manager' ) }
+					__nextHasNoMarginBottom
+				/>
+			) }
 		</>
 	);
 }

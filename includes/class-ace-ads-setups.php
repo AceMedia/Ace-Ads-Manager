@@ -1,0 +1,319 @@
+<?php
+/**
+ * Ad setups: the front-end admin bar menu and panel, the REST routes behind it,
+ * and a "Setups" page under the Ads menu. The setup data and links themselves
+ * come from Ace_Ads_Creative; this class only exposes them.
+ *
+ * @package AceAdsManager
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class Ace_Ads_Setups {
+
+	const NS     = 'ace-ads/v1';
+	const HANDLE = 'ace-ads-setups-panel';
+
+	/** Query args that belong to a preview and are dropped for "Live". */
+	const QUERY_ARGS = [ 'ace_ads_demo', 'ace_ads_setup', 'ace_ads_preview', 'ace_ads_expires', 'ace_ads_sig', 'ace_ads_market' ];
+
+	public function __construct() {
+		add_action( 'admin_bar_menu', [ $this, 'admin_bar' ], 90 );
+		add_action( 'wp_enqueue_scripts', [ $this, 'enqueue' ] );
+		add_action( 'rest_api_init', [ $this, 'routes' ] );
+		add_action( 'admin_menu', [ $this, 'admin_menu' ] );
+	}
+
+	// ---------------------------------------------------------------- helpers
+
+	/** The current front-end URL without any preview arguments. */
+	public static function current_url(): string {
+		$uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
+		return remove_query_arg( self::QUERY_ARGS, home_url( $uri ) );
+	}
+
+	/** Strip preview args from a URL and keep it on this site. */
+	private static function clean_url( string $url ): string {
+		$url = esc_url_raw( $url );
+		if ( '' === $url || wp_parse_url( $url, PHP_URL_HOST ) !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
+			$url = home_url( '/' );
+		}
+		return remove_query_arg( self::QUERY_ARGS, $url );
+	}
+
+	/** Ads for the pickers: every status except trash. */
+	public static function ads(): array {
+		$posts = get_posts( [
+			'post_type'      => Ace_Ads_Manager::POST_TYPE,
+			'post_status'    => [ 'publish', 'future', 'draft', 'pending', 'private' ],
+			'posts_per_page' => 300,
+			'orderby'        => 'title',
+			'order'          => 'ASC',
+			'no_found_rows'  => true,
+		] );
+		$out = [];
+		foreach ( $posts as $post ) {
+			$out[] = [
+				'id'          => (int) $post->ID,
+				'title'       => html_entity_decode( get_the_title( $post ) ?: __( '(no title)', 'ace-ads-manager' ), ENT_QUOTES ),
+				'status'      => $post->post_status,
+				'variants'    => (object) Ace_Ads_Creative::variants( (int) $post->ID ),
+				'collapsible' => (bool) get_post_meta( $post->ID, '_ace_ad_collapse_to', true ),
+			];
+		}
+		return $out;
+	}
+
+	private static function setups_list(): array {
+		return array_values( Ace_Ads_Creative::saved_setups() );
+	}
+
+	// ---------------------------------------------------------------- admin bar
+
+	public function admin_bar( WP_Admin_Bar $bar ): void {
+		if ( is_admin() || ! current_user_can( 'edit_others_posts' ) ) {
+			return;
+		}
+		$active = Ace_Ads_Creative::active_setup();
+		$url    = self::current_url();
+		$title  = __( 'Ad setups', 'ace-ads-manager' );
+		if ( null !== $active ) {
+			/* translators: %s: setup name. */
+			$title = sprintf( __( 'Ad setup: %s', 'ace-ads-manager' ), '' !== ( $active['name'] ?? '' ) ? $active['name'] : __( 'Unsaved', 'ace-ads-manager' ) );
+		}
+		$bar->add_node( [
+			'id'    => 'ace-ads-setups',
+			'title' => '<span class="ab-icon dashicons dashicons-megaphone" aria-hidden="true"></span><span class="ab-label">' . esc_html( $title ) . '</span>',
+			'href'  => '#ace-ads-setups',
+			'meta'  => [ 'class' => null !== $active ? 'ace-ads-setups-ab is-active' : 'ace-ads-setups-ab' ],
+		] );
+		foreach ( Ace_Ads_Creative::saved_setups() as $id => $setup ) {
+			$bar->add_node( [
+				'parent' => 'ace-ads-setups',
+				'id'     => 'ace-ads-setups-' . $id,
+				'title'  => esc_html( '' !== $setup['name'] ? $setup['name'] : $id ),
+				'href'   => Ace_Ads_Creative::preview_link( $setup, $url ),
+			] );
+		}
+		$bar->add_node( [
+			'parent' => 'ace-ads-setups',
+			'id'     => 'ace-ads-setups-live',
+			'title'  => esc_html__( 'Live (no preview)', 'ace-ads-manager' ),
+			'href'   => $url,
+		] );
+		$bar->add_node( [
+			'parent' => 'ace-ads-setups',
+			'id'     => 'ace-ads-setups-customise',
+			'title'  => esc_html__( 'Customise…', 'ace-ads-manager' ),
+			'href'   => '#ace-ads-setups',
+			'meta'   => [ 'class' => 'ace-ads-setups-open' ],
+		] );
+	}
+
+	// ---------------------------------------------------------------- front-end panel
+
+	public function enqueue(): void {
+		if ( ! is_user_logged_in() || ! current_user_can( 'edit_others_posts' ) || ! is_admin_bar_showing() ) {
+			return;
+		}
+		$asset_file = ACE_ADS_PATH . 'build/setups-panel.asset.php';
+		$asset      = file_exists( $asset_file ) ? require $asset_file : [ 'dependencies' => [], 'version' => ACE_ADS_VERSION ];
+		wp_enqueue_script( self::HANDLE, ACE_ADS_URL . 'build/setups-panel.js', $asset['dependencies'], $asset['version'], true );
+		wp_enqueue_style( self::HANDLE, ACE_ADS_URL . 'assets/css/setups-panel.css', [ 'dashicons' ], ACE_ADS_VERSION );
+		wp_add_inline_script( self::HANDLE, 'window.aceAdsSetups=' . wp_json_encode( [
+			'rest'    => esc_url_raw( rest_url( self::NS . '/setups' ) ),
+			'nonce'   => wp_create_nonce( 'wp_rest' ),
+			'url'     => self::current_url(),
+			'active'  => Ace_Ads_Creative::active_setup(),
+			'canEdit' => current_user_can( 'edit_others_posts' ),
+		] ) . ';', 'before' );
+	}
+
+	// ---------------------------------------------------------------- REST
+
+	public function routes(): void {
+		$read  = static fn() => current_user_can( 'edit_others_posts' );
+		$write = static fn() => current_user_can( 'edit_others_posts' );
+
+		register_rest_route( self::NS, '/setups', [
+			[
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => [ $this, 'rest_list' ],
+				'permission_callback' => $read,
+			],
+			[
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'rest_save' ],
+				'permission_callback' => $write,
+			],
+		] );
+		register_rest_route( self::NS, '/setups/(?P<id>[a-z0-9_-]+)', [
+			'methods'             => WP_REST_Server::DELETABLE,
+			'callback'            => [ $this, 'rest_delete' ],
+			'permission_callback' => $write,
+		] );
+		register_rest_route( self::NS, '/setups/link', [
+			'methods'             => WP_REST_Server::CREATABLE,
+			'callback'            => [ $this, 'rest_link' ],
+			'permission_callback' => $write, // A demo link shares drafts publicly.
+		] );
+	}
+
+	public function rest_list(): WP_REST_Response {
+		return rest_ensure_response( [
+			'setups' => self::setups_list(),
+			'ads'    => self::ads(),
+			'slots'  => (object) Ace_Ads_Manager::slots(),
+		] );
+	}
+
+	public function rest_save( WP_REST_Request $request ) {
+		$setup = Ace_Ads_Creative::sanitise_setup( $request->get_param( 'setup' ) ?? $request->get_json_params() );
+		if ( '' === $setup['name'] ) {
+			return new WP_Error( 'ace_ads_setup_name', __( 'Give the setup a name.', 'ace-ads-manager' ), [ 'status' => 400 ] );
+		}
+		$list = Ace_Ads_Creative::saved_setups();
+		if ( '' === $setup['id'] ) {
+			$setup['id'] = sanitize_key( wp_generate_password( 8, false ) );
+		}
+		$list[ $setup['id'] ] = $setup;
+		$saved                = Ace_Ads_Creative::save_setups( $list );
+		return rest_ensure_response( [ 'setups' => array_values( $saved ), 'saved' => $saved[ $setup['id'] ] ?? $setup ] );
+	}
+
+	public function rest_delete( WP_REST_Request $request ) {
+		$id   = sanitize_key( (string) $request['id'] );
+		$list = Ace_Ads_Creative::saved_setups();
+		if ( ! isset( $list[ $id ] ) ) {
+			return new WP_Error( 'ace_ads_setup_missing', __( 'That setup no longer exists.', 'ace-ads-manager' ), [ 'status' => 404 ] );
+		}
+		unset( $list[ $id ] );
+		return rest_ensure_response( [ 'setups' => array_values( Ace_Ads_Creative::save_setups( $list ) ) ] );
+	}
+
+	public function rest_link( WP_REST_Request $request ): WP_REST_Response {
+		$setup = Ace_Ads_Creative::sanitise_setup( $request->get_param( 'setup' ) );
+		$url   = self::clean_url( (string) $request->get_param( 'url' ) );
+		return rest_ensure_response( [
+			'preview' => Ace_Ads_Creative::preview_link( $setup, $url ),
+			'demo'    => Ace_Ads_Creative::demo_url( $setup, $url, WEEK_IN_SECONDS ),
+		] );
+	}
+
+	// ---------------------------------------------------------------- wp-admin page
+
+	public function admin_menu(): void {
+		$hook = add_submenu_page(
+			'edit.php?post_type=' . Ace_Ads_Manager::POST_TYPE,
+			__( 'Ad setups', 'ace-ads-manager' ),
+			__( 'Setups', 'ace-ads-manager' ),
+			'edit_others_posts',
+			'ace-ads-setups',
+			[ $this, 'admin_page' ]
+		);
+		if ( $hook ) {
+			add_action( 'load-' . $hook, [ $this, 'admin_actions' ] );
+		}
+	}
+
+	/** Handle the Delete button (no JS needed). */
+	public function admin_actions(): void {
+		if ( ! isset( $_POST['ace_ads_setup_delete'] ) ) {
+			return;
+		}
+		check_admin_referer( 'ace_ads_setup_delete' );
+		if ( ! current_user_can( 'edit_others_posts' ) ) {
+			wp_die( esc_html__( 'You cannot delete setups.', 'ace-ads-manager' ), 403 );
+		}
+		$id   = sanitize_key( wp_unslash( $_POST['ace_ads_setup_delete'] ) );
+		$list = Ace_Ads_Creative::saved_setups();
+		unset( $list[ $id ] );
+		Ace_Ads_Creative::save_setups( $list );
+		wp_safe_redirect( add_query_arg( 'deleted', 1, menu_page_url( 'ace-ads-setups', false ) ) );
+		exit;
+	}
+
+	public function admin_page(): void {
+		$setups = Ace_Ads_Creative::saved_setups();
+		$slots  = Ace_Ads_Manager::slots();
+		$home   = home_url( '/' );
+		?>
+		<div class="wrap">
+			<h1><?php esc_html_e( 'Ad setups', 'ace-ads-manager' ); ?></h1>
+			<?php if ( isset( $_GET['deleted'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only. ?>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Setup deleted.', 'ace-ads-manager' ); ?></p></div>
+			<?php endif; ?>
+			<p><?php esc_html_e( 'A setup is a saved combination of ads per slot, background variants, market and collapsed state. Previewing one changes nothing for visitors.', 'ace-ads-manager' ); ?></p>
+			<ol>
+				<li><?php esc_html_e( 'Open any page on the site while signed in.', 'ace-ads-manager' ); ?></li>
+				<li><?php esc_html_e( 'In the admin bar choose Ad setups, then Customise…', 'ace-ads-manager' ); ?></li>
+				<li><?php esc_html_e( 'Pick ads, variants and market, Preview, then Save as new to keep it.', 'ace-ads-manager' ); ?></li>
+				<li><?php esc_html_e( 'Copy demo link gives a signed link anyone can open for 7 days.', 'ace-ads-manager' ); ?></li>
+			</ol>
+			<?php if ( ! $setups ) : ?>
+				<p><em><?php esc_html_e( 'No setups saved yet.', 'ace-ads-manager' ); ?></em></p>
+			<?php else : ?>
+				<table class="widefat striped">
+					<thead><tr>
+						<th scope="col"><?php esc_html_e( 'Name', 'ace-ads-manager' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Slots', 'ace-ads-manager' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Market', 'ace-ads-manager' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Lights / Snow / Settle', 'ace-ads-manager' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Actions', 'ace-ads-manager' ); ?></th>
+					</tr></thead>
+					<tbody>
+					<?php foreach ( $setups as $id => $setup ) : ?>
+						<tr>
+							<td><strong><?php echo esc_html( '' !== $setup['name'] ? $setup['name'] : $id ); ?></strong></td>
+							<td>
+								<?php
+								$parts = [];
+								foreach ( $setup['slots'] as $slug => $ad_id ) {
+									$parts[] = ( $slots[ $slug ] ?? $slug ) . ': ' . ( $ad_id ? get_the_title( $ad_id ) : __( 'Empty', 'ace-ads-manager' ) );
+								}
+								echo esc_html( $parts ? implode( ', ', $parts ) : __( 'All live', 'ace-ads-manager' ) );
+								?>
+							</td>
+							<td><?php echo esc_html( [ '' => __( 'Auto', 'ace-ads-manager' ), 'uk' => __( 'UK', 'ace-ads-manager' ), 'row' => __( 'Ireland and rest of world', 'ace-ads-manager' ) ][ $setup['market'] ] ?? '' ); ?></td>
+							<td>
+								<?php
+								$decor = [];
+								foreach ( [ 'lights', 'snow', 'settle' ] as $key ) {
+									$value   = $setup[ $key ] ?? null;
+									$decor[] = null === $value ? __( 'Site', 'ace-ads-manager' ) : ( $value ? __( 'On', 'ace-ads-manager' ) : __( 'Off', 'ace-ads-manager' ) );
+								}
+								echo esc_html( implode( ' / ', $decor ) );
+								?>
+							</td>
+							<td>
+								<a class="button" href="<?php echo esc_url( Ace_Ads_Creative::preview_link( $setup, $home ) ); ?>"><?php esc_html_e( 'Preview on home', 'ace-ads-manager' ); ?></a>
+								<?php if ( current_user_can( 'edit_others_posts' ) ) : // A demo link shares drafts publicly. ?>
+									<button type="button" class="button ace-ads-setups-copy" data-link="<?php echo esc_url( Ace_Ads_Creative::demo_url( $setup, $home, WEEK_IN_SECONDS ) ); ?>"><?php esc_html_e( 'Copy demo link', 'ace-ads-manager' ); ?></button>
+									<form method="post" style="display:inline">
+										<?php wp_nonce_field( 'ace_ads_setup_delete' ); ?>
+										<button type="submit" class="button button-link-delete" name="ace_ads_setup_delete" value="<?php echo esc_attr( $id ); ?>" onclick="return confirm('<?php echo esc_js( __( 'Delete this setup?', 'ace-ads-manager' ) ); ?>');"><?php esc_html_e( 'Delete', 'ace-ads-manager' ); ?></button>
+									</form>
+								<?php endif; ?>
+							</td>
+						</tr>
+					<?php endforeach; ?>
+					</tbody>
+				</table>
+				<p class="description" role="status" id="ace-ads-setups-copied"></p>
+				<script>
+				document.querySelectorAll( '.ace-ads-setups-copy' ).forEach( function ( b ) {
+					b.addEventListener( 'click', function () {
+						var out = document.getElementById( 'ace-ads-setups-copied' );
+						var link = b.getAttribute( 'data-link' );
+						var done = function () { out.textContent = <?php echo wp_json_encode( __( 'Copied:', 'ace-ads-manager' ) ); ?> + ' ' + link; };
+						if ( navigator.clipboard ) { navigator.clipboard.writeText( link ).then( done, done ); } else { done(); }
+					} );
+				} );
+				</script>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+}

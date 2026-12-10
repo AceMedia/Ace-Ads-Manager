@@ -69,9 +69,9 @@ final class Ace_Ads_Render {
     /**
      * Resolve and render a slot. $ad_id forces a specific ad (block set to one ad).
      */
-    public static function slot( string $slot, array $block_context = [], int $ad_id = 0 ): string {
-        // A signed preview link shows its ad in every slot it has a rule for.
-        $preview = Ace_Ads_Creative::preview_slot( $slot, $block_context );
+    public static function slot( string $slot, array $block_context = [], int $ad_id = 0, array $extra = [] ): string {
+        // An active setup (preview or demo link) decides the slots it lists.
+        $preview = Ace_Ads_Creative::preview_slot( $slot, $block_context, $extra );
         if ( null !== $preview ) {
             return $preview;
         }
@@ -84,6 +84,7 @@ final class Ace_Ads_Render {
         if ( ! $resolved ) {
             return (string) apply_filters( 'ace_ads_empty_slot', '', $slot, $context );
         }
+        $context               = array_merge( $context, $extra );
         $context['rule_index'] = (int) ( $resolved['index'] ?? -1 );
         return self::ad( (int) $resolved['ad_id'], $slot, $context );
     }
@@ -93,7 +94,7 @@ final class Ace_Ads_Render {
         if ( ! $ad || Ace_Ads_Manager::POST_TYPE !== $ad->post_type ) {
             return '';
         }
-        $link       = (string) get_post_meta( $ad_id, Ace_Ads_Manager::META_LINK, true );
+        $link       = empty( $context['decorative'] ) ? (string) get_post_meta( $ad_id, Ace_Ads_Manager::META_LINK, true ) : '';
         $code       = (string) get_post_meta( $ad_id, Ace_Ads_Manager::META_OFFER_CODE, true );
         $cta        = (string) get_post_meta( $ad_id, Ace_Ads_Manager::META_CTA, true ) ?: (string) Ace_Ads_Manager_Settings::get( 'cta_label', '' );
         $image_mode = (string) get_post_meta( $ad_id, Ace_Ads_Manager::META_IMAGE_MODE, true ) ?: 'background';
@@ -109,7 +110,7 @@ final class Ace_Ads_Render {
         if ( Ace_Ads_Creative::MODE === $image_mode ) {
             $html = Ace_Ads_Creative::render( $ad, $slot, $context, $link, $rel, $target );
             $to   = (int) get_post_meta( $ad_id, Ace_Ads_Manager::META_COLLAPSE, true );
-            if ( $to && empty( $context['no_collapse'] ) ) {
+            if ( $to && empty( $context['no_collapse'] ) && empty( $context['decorative'] ) ) {
                 $html = Ace_Ads_Creative::collapsible( $ad_id, $to, $slot, $context, $html );
             }
             return (string) apply_filters( 'ace_ads_render_html', $html, $ad_id, $slot, $context );
@@ -160,7 +161,8 @@ final class Ace_Ads_Render {
             return $content; // The author placed one by hand; do not double up.
         }
         $context  = self::context_for( 'in-content' );
-        $resolved = Ace_Ads_Rules::resolve( 'in-content', $context );
+        $preview  = Ace_Ads_Creative::preview_slot( 'in-content' );
+        $resolved = null === $preview ? Ace_Ads_Rules::resolve( 'in-content', $context ) : ( '' === $preview ? null : [ 'ad_id' => 0, 'rule' => [], 'index' => -1 ] );
         if ( ! $resolved ) {
             return $content;
         }
@@ -173,7 +175,7 @@ final class Ace_Ads_Render {
             return $content;
         }
         $context['rule_index'] = (int) ( $resolved['index'] ?? -1 );
-        $html = self::ad( (int) $resolved['ad_id'], 'in-content', $context );
+        $html = null !== $preview ? $preview : self::ad( (int) $resolved['ad_id'], 'in-content', $context );
         if ( ! $html ) {
             return $content;
         }

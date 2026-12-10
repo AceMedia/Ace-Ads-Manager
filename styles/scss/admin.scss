@@ -2126,3 +2126,9 @@ body.admin-color-midnight {
 	font-family: Menlo, Consolas, monospace;
 	font-size: 12px;
 }
+
+// Ad terms / RG mark helpers in the ad sidebar.
+.ace-ad-css-field textarea, .ace-ad-css-field + .components-base-control textarea {
+	font-family: Menlo, Consolas, monospace;
+	font-size: 12px;
+}

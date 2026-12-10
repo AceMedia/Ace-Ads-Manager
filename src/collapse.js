@@ -25,6 +25,9 @@
 			void shown.offsetWidth; // Restart the CSS animations.
 			shown.classList.add( 'is-inview' );
 		}
+		if ( box.hasAttribute( 'data-ace-collapse-demo' ) ) {
+			return; // A demo must not change the visitor's own choice.
+		}
 		try {
 			window.localStorage.setItem( PREFIX + box.getAttribute( 'data-ace-collapse' ), collapsed ? '1' : '0' );
 		} catch ( e ) {}

@@ -1,0 +1,24 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "ace-ads/rg-mark",
+	"version": "0.1.0",
+	"title": "Responsible gambling mark",
+	"category": "design",
+	"icon": "shield",
+	"description": "The responsible gambling mark set under Settings > Ads Manager. Shows the UK mark to UK visitors and the default mark to everyone else.",
+	"keywords": [ "gambleaware", "gamblingcare", "18+", "responsible", "ad" ],
+	"textdomain": "ace-ads-manager",
+	"attributes": {
+		"market": { "type": "string", "enum": [ "auto", "uk", "row" ], "default": "auto" },
+		"align": { "type": "string", "enum": [ "left", "center", "right" ], "default": "left" }
+	},
+	"supports": {
+		"html": false,
+		"anchor": false,
+		"align": false
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php"
+}

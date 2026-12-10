@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "ace-ads/terms",
+  "version": "0.1.0",
+  "title": "Ad terms",
+  "category": "design",
+  "icon": "editor-paragraph",
+  "description": "Significant terms for an ad, in the standard small print style.",
+  "keywords": [
+    "terms",
+    "t&cs",
+    "small print",
+    "ad"
+  ],
+  "textdomain": "ace-ads-manager",
+  "attributes": {
+    "content": {
+      "type": "rich-text",
+      "source": "rich-text",
+      "selector": "p"
+    }
+  },
+  "supports": {
+    "html": false,
+    "anchor": false,
+    "typography": {
+      "textAlign": true
+    },
+    "color": {
+      "text": true
+    }
+  },
+  "editorScript": "file:./index.js",
+  "style": "file:./style-index.css"
+}
