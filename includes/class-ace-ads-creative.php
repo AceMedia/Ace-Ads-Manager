@@ -95,6 +95,7 @@ final class Ace_Ads_Creative {
     public static function after_header( $html, $block ) {
         static $done = false;
         $slot = sanitize_key( (string) Ace_Ads_Manager_Settings::get( 'header_slot', '' ) );
+        $html = self::skin_reveal( $html, $block );
         if ( $done || '' === $slot || is_admin() || 'header' !== ( $block['attrs']['slug'] ?? '' ) || '' === trim( (string) $html ) ) {
             return $html;
         }
@@ -102,17 +103,44 @@ final class Ace_Ads_Creative {
         return $html . self::slot( $slot );
     }
 
+    /** A transparent band after the header, so the top of a page skin shows above the content. */
+    public static function skin_reveal( $html, $block ) {
+        static $done = false;
+        if ( $done || 'header' !== ( $block['attrs']['slug'] ?? '' ) || '' === self::skin_html() || 'header' !== ( $block['attrs']['slug'] ?? '' ) || '' === trim( (string) $html ) ) {
+            return $html;
+        }
+        $done = true;
+        return $html . '<div class="ace-ads-skin-reveal" aria-hidden="true"></div>';
+    }
+
+    /** A CSS length from settings: numbers, units, var(), calc(), clamp(), min(), max() only. */
+    public static function css_length( string $value, string $fallback ): string {
+        $value = trim( $value );
+        return ( '' !== $value && preg_match( '/^[a-z0-9\s().,%+*\/-]+$/i', $value ) && substr_count( $value, '(' ) === substr_count( $value, ')' ) ) ? $value : $fallback;
+    }
+
+    /** The skin's markup, resolved once. Block themes render the header before body_class runs. */
+    private static function skin_html(): string {
+        if ( null === self::$skin_html ) {
+            $slot            = sanitize_key( (string) Ace_Ads_Manager_Settings::get( 'skin_slot', '' ) );
+            self::$skin_html = ( '' === $slot || is_admin() ) ? '' : self::slot( $slot );
+        }
+        return self::$skin_html;
+    }
+
     public static function body_class( array $classes ): array {
-        $slot = sanitize_key( (string) Ace_Ads_Manager_Settings::get( 'skin_slot', '' ) );
-        self::$skin_html = '' === $slot ? '' : self::slot( $slot );
-        if ( '' !== self::$skin_html ) {
+        if ( '' !== self::skin_html() ) {
             $classes[] = 'ace-ads-has-skin';
         }
         return $classes;
     }
 
     public static function print_skin(): void {
-        if ( self::$skin_html ) {
+        if ( '' !== self::skin_html() ) {
+            $vars = '--ace-ads-skin-top:' . self::css_length( (string) Ace_Ads_Manager_Settings::get( 'skin_top', '' ), '0px' )
+                . ';--ace-ads-skin-left:' . self::css_length( (string) Ace_Ads_Manager_Settings::get( 'skin_left', '' ), '0px' )
+                . ';--ace-ads-skin-reveal:' . self::css_length( (string) Ace_Ads_Manager_Settings::get( 'skin_reveal', '' ), 'clamp(160px, 22vw, 400px)' );
+            echo '<style id="ace-ads-skin-vars">body.ace-ads-has-skin{' . esc_html( $vars ) . '}</style>';
             echo '<div class="ace-ads-skin">' . self::$skin_html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in Ace_Ads_Render::ad().
         }
     }

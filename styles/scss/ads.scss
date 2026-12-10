@@ -120,17 +120,34 @@
 	margin: 0;
 }
 
-.ace-ads-skin {
+// Page skin: fixed behind the page. The doubled body selector outranks themes that
+// position every body child (e.g. body.has-background > * { position: relative }).
+body.ace-ads-has-skin > .ace-ads-skin {
 	position: fixed;
 	inset: 0;
 	z-index: 0;
+	margin: 0;
 	overflow: hidden;
 
-	> .ace-ad { height: 100%; }
+	> .ace-ad {
+		position: absolute;
+		inset: var(--ace-ads-skin-top, 0px) 0 0 var(--ace-ads-skin-left, 0px);
+		height: auto;
+	}
+
 	.ace-ad__creative { height: 100%; }
 }
 
-.ace-ads-has-skin .wp-site-blocks {
+body.ace-ads-has-skin > :not(.ace-ads-skin):not(script):not(style) {
 	position: relative;
 	z-index: 1;
+}
+
+// Let clicks over the reveal band fall through the page wrapper to the skin's link.
+body.ace-ads-has-skin .wp-site-blocks { pointer-events: none; }
+body.ace-ads-has-skin .wp-site-blocks > :not(.ace-ads-skin-reveal) { pointer-events: auto; }
+
+.ace-ads-skin-reveal {
+	height: var(--ace-ads-skin-reveal, 0px);
+	pointer-events: none; // Clicks reach the skin's link underneath.
 }

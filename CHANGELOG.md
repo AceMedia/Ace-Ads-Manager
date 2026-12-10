@@ -2,6 +2,11 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.4.1 - 10 December 2026
+- Page skin works under themes that position every body child: it stays fixed behind the page instead of pushing it down.
+- A transparent reveal band after the header shows the top of the skin; clicks there reach the skin's link.
+- Skin top offset, left offset and reveal height settings (CSS lengths); a creative can set --ace-ads-skin-reveal itself.
+
 ## 0.4.0 - 10 December 2026
 - HTML creative format: build the whole ad in the block editor (images, Custom HTML, live text); one link covers the creative and takes the ad title as its accessible name.
 - Optional automatic slots: one full width below the site header, one as a fixed page skin (Settings > Slots).
