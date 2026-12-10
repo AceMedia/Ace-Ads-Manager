@@ -4,7 +4,7 @@ Plain-English record of what changed in each release. Dates are when the version
 
 ## 0.9.0
 
-- New "Slot above load more" setting: an ad once per page just above a post list's pagination. It finds the Load More plugin's View more button when that plugin is active, and falls back to the ordinary page numbers.
+- New "Slot above load more" setting: an ad once per page just above a post list's pagination. With the Load More plugin it sits above the View more button, and on single posts above the Read next block before the next post loads; without it, above the ordinary page numbers.
 - New "Page background shows on" setting (home, archives, posts and pages); the frosted content follows the background. Setups can choose their own in the admin bar panel.
 
 ## 0.8.6

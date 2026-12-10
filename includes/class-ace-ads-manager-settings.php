@@ -73,7 +73,7 @@ final class Ace_Ads_Manager_Settings {
                 'section' => "slots-list",
                 'type' => "text",
                 'label' => "Slot above load more",
-                'help' => "A slug from the list above, shown once per page just above a post list's pagination. When the Load More plugin is active that is its View more button; otherwise it is the ordinary page numbers. Empty turns it off.",
+                'help' => "A slug from the list above, shown once per page just above a post list's pagination. When the Load More plugin is active that is its View more button, and on single posts its Read next block at the end of the article (before the next post loads); otherwise it is the ordinary page numbers. Empty turns it off.",
                 'default' => "",
             ],
             'strip_slot' => [

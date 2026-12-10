@@ -52,6 +52,7 @@ final class Ace_Ads_Creative {
         add_filter( 'render_block', [ __CLASS__, 'after_header' ], 20, 2 );
         add_filter( 'render_block_core/columns', [ __CLASS__, 'into_main_column' ], 20, 2 );
         add_filter( 'render_block_core/query-pagination', [ __CLASS__, 'above_load_more' ], 20, 2 );
+        add_filter( 'the_content', [ __CLASS__, 'above_read_next' ], 31 ); // After Load More's own (30).
         add_filter( 'body_class', [ __CLASS__, 'body_class' ] );
         add_action( 'wp_body_open', [ __CLASS__, 'print_skin' ], 5 );
         add_action( 'wp_body_open', [ __CLASS__, 'print_strip' ], 6 );
@@ -504,13 +505,42 @@ final class Ace_Ads_Creative {
         if ( '' === $slot ) {
             return $html;
         }
+        // With the Load More plugin active, only its own controls count: other paginations on the
+        // page (a hidden previous/next pair, say) are skipped so the ad lands by the button.
+        $load_more = function_exists( 'query_pagination_render_block' );
+        if ( $load_more && false === strpos( (string) $html, 'js-load-more' ) ) {
+            return $html;
+        }
         $done = true;
         $ad   = self::slot( $slot );
         if ( '' === $ad ) {
             return $html;
         }
-        $kind = false !== strpos( (string) $html, 'js-load-more-button' ) ? ' ace-ads-above-load-more--button' : '';
+        $kind = $load_more ? ' ace-ads-above-load-more--button' : '';
         return '<div class="ace-ads-above-load-more' . $kind . '">' . $ad . '</div>' . $html;
+    }
+
+    /**
+     * Single posts: the Load More plugin ends the article with a "Read next" block and then loads
+     * the next post as the reader scrolls, so the slot goes straight above that block. Main post
+     * only; posts appended over AJAX never repeat it.
+     */
+    public static function above_read_next( $content ) {
+        static $done = false;
+        if ( $done || is_admin() || wp_doing_ajax() || ! is_singular() || ! in_the_loop() || ! is_main_query() ) {
+            return $content;
+        }
+        $at = strpos( (string) $content, '<nav class="lm-read-next"' );
+        $slot = sanitize_key( (string) Ace_Ads_Manager_Settings::get( 'load_more_slot', '' ) );
+        if ( false === $at || '' === $slot ) {
+            return $content;
+        }
+        $done = true;
+        $ad   = self::slot( $slot );
+        if ( '' === $ad ) {
+            return $content;
+        }
+        return substr( $content, 0, $at ) . '<div class="ace-ads-above-load-more ace-ads-above-load-more--read-next">' . $ad . '</div>' . substr( $content, $at );
     }
 
     public static function page_background(): int {
