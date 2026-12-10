@@ -229,7 +229,9 @@ final class Ace_Ads_Creative {
             return $html;
         }
         $done = true;
-        return $html . self::slot( $slot );
+        $ad   = self::slot( $slot );
+        // Wrapped so the theme's block gap never opens a strip between the header and the ad.
+        return '' === $ad ? $html : $html . '<div class="ace-ads-below-header">' . $ad . '</div>';
     }
 
     /** A transparent band after the header, so the top of a page skin shows above the content. */
@@ -338,7 +340,7 @@ final class Ace_Ads_Creative {
             self::enqueue_effects();
         }
         if ( $url ) {
-            $height = self::css_length( (string) Ace_Ads_Manager_Settings::get( 'deco_lights_height', '' ), 'clamp(20px, 2.2vw, 34px)' );
+            $height = self::css_length( (string) Ace_Ads_Manager_Settings::get( 'deco_lights_height', '' ), 'clamp(12px, 1.1vw, 18px)' );
             echo '<div class="ace-ads-lights" aria-hidden="true" inert style="' . esc_attr( '--ace-ads-lights:url(' . esc_url( $url ) . ');--ace-ads-lights-h:' . $height ) . '"></div>';
         }
     }

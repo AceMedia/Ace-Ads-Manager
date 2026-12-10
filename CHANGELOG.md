@@ -2,6 +2,10 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.6.2 - 10 December 2026
+- The ad below the header (and a skin's reveal band) sits flush against the header, whatever block gap the theme uses.
+- Fairy lights default to a smaller, crisper strip with twice as many bulbs across the page.
+
 ## 0.6.1 - 10 December 2026
 - Responsible gambling block keeps its mark to the box height when images are wrapped in <picture> by an image optimiser.
 

@@ -252,7 +252,7 @@ body > .ace-ads-lights.ace-ads-lights {
 	left: var(--ace-ads-skin-left, 0px);
 	right: 0;
 	z-index: 49;
-	height: var(--ace-ads-lights-h, 28px);
+	height: var(--ace-ads-lights-h, 16px);
 	background: var(--ace-ads-lights) repeat-x 0 0 / auto 100%;
 	pointer-events: none;
 
@@ -319,4 +319,14 @@ body > .ace-ads-lights.ace-ads-lights {
 
 		> * { white-space: normal; }
 	}
+}
+
+// Header slot: flush against the header (themes add a block gap between top-level blocks),
+// and the reveal band of a skin likewise.
+.wp-site-blocks > .ace-ads-below-header,
+.wp-site-blocks > .ace-ads-skin-reveal {
+	margin-block: 0 !important;
+
+	> .ace-ad,
+	> .ace-ad-collapsible { margin-block: 0; }
 }

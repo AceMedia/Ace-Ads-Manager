@@ -106,8 +106,8 @@ final class Ace_Ads_Manager_Settings {
                 'section' => "slots-deco",
                 'type' => "text",
                 'label' => "Lights height",
-                'help' => "CSS length, e.g. clamp(20px, 2.2vw, 34px).",
-                'default' => "clamp(20px, 2.2vw, 34px)",
+                'help' => "CSS length. Smaller is crisper and fits more bulbs across the page. Default clamp(12px, 1.1vw, 18px).",
+                'default' => "clamp(12px, 1.1vw, 18px)",
             ],
             'deco_snow' => [
                 'tab' => "slots",
