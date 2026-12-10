@@ -330,6 +330,9 @@ class Ace_Ads_Setups {
 								} else {
 									echo esc_html( get_the_title( (int) $page_bg ) ?: '#' . (int) $page_bg );
 								}
+								if ( is_array( $setup['bg_on'] ?? null ) ) {
+									echo '<br><small>' . esc_html( implode( ', ', $setup['bg_on'] ) ?: __( 'nowhere', 'ace-ads-manager' ) ) . '</small>';
+								}
 								?>
 							</td>
 							<td><?php echo esc_html( [ 'light' => __( 'Light', 'ace-ads-manager' ), 'medium' => __( 'Medium', 'ace-ads-manager' ), 'heavy' => __( 'Heavy', 'ace-ads-manager' ) ][ $setup['snow_amount'] ?? '' ] ?? __( 'Site setting', 'ace-ads-manager' ) ); ?></td>

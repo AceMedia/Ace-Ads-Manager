@@ -68,6 +68,14 @@ final class Ace_Ads_Manager_Settings {
                 'help' => "Main column: on layouts with a sidebar column the ad sits above the main content and the sidebar starts level with it; elsewhere it stays full width.",
                 'default' => "full",
             ],
+            'load_more_slot' => [
+                'tab' => "slots",
+                'section' => "slots-list",
+                'type' => "text",
+                'label' => "Slot above load more",
+                'help' => "A slug from the list above, shown once per page just above a post list's pagination. When the Load More plugin is active that is its View more button; otherwise it is the ordinary page numbers. Empty turns it off.",
+                'default' => "",
+            ],
             'strip_slot' => [
                 'tab' => "slots",
                 'section' => "slots-list",
@@ -168,6 +176,14 @@ final class Ace_Ads_Manager_Settings {
                 'default' => 0,
                 'min' => 0,
                 'max' => 999999999,
+            ],
+            'deco_page_bg_on' => [
+                'tab' => "slots",
+                'section' => "slots-deco",
+                'type' => "text",
+                'label' => "Page background shows on",
+                'help' => "Comma separated: home (front page and posts page), archive (categories, tags, search and the rest), single (posts and pages). The frosted content follows the background. Setups can choose their own.",
+                'default' => "home,archive,single",
             ],
             'deco_page_bg_position' => [
                 'tab' => "slots",

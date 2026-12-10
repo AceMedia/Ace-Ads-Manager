@@ -20,8 +20,11 @@
 	let lastFocus = null;
 	let state = blank();
 
+	// Page kinds the background can show on.
+	const KINDS = [ [ 'home', 'Home' ], [ 'archive', 'Archives' ], [ 'single', 'Posts and pages' ] ];
+
 	function blank() {
-		return { id: '', name: '', slots: {}, variants: {}, market: '', collapsed: false, lights: null, snow: null, settle: null, page_bg: null, snow_amount: null };
+		return { id: '', name: '', slots: {}, variants: {}, market: '', collapsed: false, lights: null, snow: null, settle: null, page_bg: null, bg_on: null, snow_amount: null };
 	}
 
 	function fromSetup( s ) {
@@ -36,6 +39,7 @@
 			snow: typeof s.snow === 'boolean' ? s.snow : null,
 			settle: typeof s.settle === 'boolean' ? s.settle : null,
 			page_bg: typeof s.page_bg === 'number' ? s.page_bg : null,
+			bg_on: Array.isArray( s.bg_on ) ? s.bg_on.filter( ( k ) => KINDS.some( ( [ v ] ) => v === k ) ) : null,
 			snow_amount: [ 'light', 'medium', 'heavy' ].includes( s.snow_amount ) ? s.snow_amount : null,
 		};
 	}
@@ -97,7 +101,7 @@
 			}
 		} );
 		const out = { ...state, variants };
-		[ ...DECOR.map( ( [ key ] ) => key ), 'page_bg', 'snow_amount' ].forEach( ( key ) => {
+		[ ...DECOR.map( ( [ key ] ) => key ), 'page_bg', 'bg_on', 'snow_amount' ].forEach( ( key ) => {
 			if ( out[ key ] === null ) {
 				delete out[ key ];
 			}
@@ -237,6 +241,29 @@
 			bgField.append( el( 'img', { src: bgThumb.url, alt: '', width: 48, height: 48, class: 'ace-ads-setups-thumb', style: 'width:48px;height:48px;object-fit:cover;border-radius:4px;margin-top:4px' } ) );
 		}
 		body.append( bgField );
+
+		// Where the background shows: unticking all three keeps the site setting.
+		const kinds = el( 'fieldset', { class: 'ace-ads-setups-kinds' }, el( 'legend', {}, 'Background shows on' ) );
+		KINDS.forEach( ( [ value, label ] ) => {
+			const on = state.bg_on === null || state.bg_on.includes( value );
+			kinds.append(
+				el(
+					'label',
+					{ style: 'display:inline-flex;gap:4px;margin-right:12px' },
+					el( 'input', {
+						type: 'checkbox',
+						checked: on,
+						onchange: ( e ) => {
+							const list = new Set( state.bg_on === null ? KINDS.map( ( [ v ] ) => v ) : state.bg_on );
+							e.target.checked ? list.add( value ) : list.delete( value );
+							state.bg_on = list.size === KINDS.length ? null : [ ...list ];
+						},
+					} ),
+					label
+				)
+			);
+		} );
+		body.append( kinds );
 
 		const amount = state.snow_amount || '';
 		body.append(

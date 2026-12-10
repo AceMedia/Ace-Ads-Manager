@@ -51,6 +51,7 @@ final class Ace_Ads_Creative {
         add_action( 'template_redirect', [ __CLASS__, 'start_preview' ], 0 );
         add_filter( 'render_block', [ __CLASS__, 'after_header' ], 20, 2 );
         add_filter( 'render_block_core/columns', [ __CLASS__, 'into_main_column' ], 20, 2 );
+        add_filter( 'render_block_core/query-pagination', [ __CLASS__, 'above_load_more' ], 20, 2 );
         add_filter( 'body_class', [ __CLASS__, 'body_class' ] );
         add_action( 'wp_body_open', [ __CLASS__, 'print_skin' ], 5 );
         add_action( 'wp_body_open', [ __CLASS__, 'print_strip' ], 6 );
@@ -473,7 +474,49 @@ final class Ace_Ads_Creative {
     }
 
     /** The page background attachment ID: the active setup decides (0 = none), else the setting. */
+    /** This page's kind for background rules: home, archive or single. */
+    public static function page_kind(): string {
+        if ( is_front_page() || is_home() ) {
+            return 'home';
+        }
+        return is_singular() ? 'single' : 'archive';
+    }
+
+    /** The page kinds the background shows on: the active setup decides, else the setting. */
+    public static function background_kinds(): array {
+        $list = self::$setup && is_array( self::$setup['bg_on'] ?? null )
+            ? self::$setup['bg_on']
+            : array_map( 'trim', explode( ',', (string) Ace_Ads_Manager_Settings::get( 'deco_page_bg_on', 'home,archive,single' ) ) );
+        return array_values( array_intersect( [ 'home', 'archive', 'single' ], $list ) );
+    }
+
+    /**
+     * Above load more: the load_more_slot goes once per page straight before a post list's
+     * pagination. With the Load More plugin that is its View more button (js-load-more-button);
+     * appended pages come over AJAX and never repeat it.
+     */
+    public static function above_load_more( $html, $block ) {
+        static $done = false;
+        if ( $done || is_admin() || wp_doing_ajax() || '' === trim( (string) $html ) ) {
+            return $html;
+        }
+        $slot = sanitize_key( (string) Ace_Ads_Manager_Settings::get( 'load_more_slot', '' ) );
+        if ( '' === $slot ) {
+            return $html;
+        }
+        $done = true;
+        $ad   = self::slot( $slot );
+        if ( '' === $ad ) {
+            return $html;
+        }
+        $kind = false !== strpos( (string) $html, 'js-load-more-button' ) ? ' ace-ads-above-load-more--button' : '';
+        return '<div class="ace-ads-above-load-more' . $kind . '">' . $ad . '</div>' . $html;
+    }
+
     public static function page_background(): int {
+        if ( ! in_array( self::page_kind(), self::background_kinds(), true ) ) {
+            return 0;
+        }
         if ( self::$setup && null !== ( self::$setup['page_bg'] ?? null ) ) {
             return absint( self::$setup['page_bg'] );
         }
@@ -659,6 +702,11 @@ final class Ace_Ads_Creative {
                 $page_bg = null;
             }
         }
+        // Page kinds the background shows on: null = site setting.
+        $bg_on = null;
+        if ( isset( $raw['bg_on'] ) && is_array( $raw['bg_on'] ) ) {
+            $bg_on = array_values( array_intersect( [ 'home', 'archive', 'single' ], array_map( 'sanitize_key', array_filter( $raw['bg_on'], 'is_scalar' ) ) ) );
+        }
         $amount = isset( $raw['snow_amount'] ) && is_scalar( $raw['snow_amount'] ) ? sanitize_key( (string) $raw['snow_amount'] ) : '';
         return [
             'id'        => sanitize_key( (string) ( $raw['id'] ?? '' ) ),
@@ -672,6 +720,7 @@ final class Ace_Ads_Creative {
             'frost'     => isset( $raw['frost'] ) && '' !== $raw['frost'] && null !== $raw['frost'] ? (bool) $raw['frost'] : null,
             'snow'      => isset( $raw['snow'] ) && '' !== $raw['snow'] && null !== $raw['snow'] ? (bool) $raw['snow'] : null,
             'page_bg'     => $page_bg,
+            'bg_on'       => $bg_on,
             'snow_amount' => in_array( $amount, [ 'light', 'medium', 'heavy' ], true ) ? $amount : null,
         ];
     }
