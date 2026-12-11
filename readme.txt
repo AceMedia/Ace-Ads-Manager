@@ -4,7 +4,7 @@ Tags: ads, advertising, block, placement, banners
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.10.2
+Stable tag: 0.11.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,6 +29,9 @@ Part of the Ace plugin family (Ace Crawl Enhancer, Ace Redis Cache, Ace Communit
 Open an issue on the plugin's GitHub repository.
 
 == Changelog ==
+
+= 0.11.0 =
+* Tracking parameters added to ad links (e.g. a referrer code), ad clicks and visitor choices sent to Google, and the banner and snow choices counted.
 
 = 0.10.2 =
 * Frosted content: post meta that was too faint to read is legible again.

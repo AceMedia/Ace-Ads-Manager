@@ -46,7 +46,7 @@
 
 	function push( event, ad, immediate, link ) {
 		const key = `${ event }:${ ad.dataset.aceAd }:${ ad.dataset.aceSlot }`;
-		if ( event !== 'click' ) {
+		if ( event === 'impression' || event === 'viewable' ) { // Once per page view; clicks and choices every time.
 			if ( seen.has( key ) ) {
 				return;
 			}
@@ -122,7 +122,46 @@
 		el.querySelectorAll( '.ace-ad[data-ace-ad]' ).forEach( track );
 	}
 
+	// Google: the page's own tag (gtag) and dataLayer, so GA4 or GTM pick the event up under the
+	// site's consent settings. Nothing is sent where the page has neither.
+	const google = ( name, ad, extra ) => {
+		if ( ! cfg.ga || ! ad ) {
+			return;
+		}
+		const params = { ad_id: ad.dataset.aceAd || '', ad_slot: ad.dataset.aceSlot || '', page_type: cfg.view || '', ...( extra || {} ) };
+		try {
+			if ( typeof window.gtag === 'function' ) {
+				window.gtag( 'event', name, params );
+			} else if ( Array.isArray( window.dataLayer ) ) {
+				window.dataLayer.push( { event: name, ...params } );
+			}
+		} catch ( e ) {}
+	};
+
 	if ( cfg.clicks ) {
+		// Visitor choices: the collapse button and the snow switch, read after their own handlers
+		// have run, so the recorded state is the one the visitor chose.
+		const onChoice = ( event ) => {
+			const button = event.target.closest && event.target.closest( '.ace-ad-collapsible__toggle, .ace-ad-snow-toggle' );
+			if ( ! button ) {
+				return;
+			}
+			const holder = button.closest( '.ace-ad-collapsible' ) || button.closest( '[data-ace-ad]' );
+			const ad = holder && ( holder.matches( '[data-ace-ad]' ) ? holder : holder.querySelector( '[data-ace-ad]' ) );
+			if ( ! ad ) {
+				return;
+			}
+			setTimeout( () => {
+				const snow = button.classList.contains( 'ace-ad-snow-toggle' );
+				const name = snow
+					? ( button.getAttribute( 'aria-pressed' ) === 'true' ? 'snow_off' : 'snow_on' )
+					: ( button.getAttribute( 'aria-expanded' ) === 'false' ? 'collapse' : 'expand' );
+				push( name, ad, true );
+				google( 'ad_' + name, ad );
+			}, 0 );
+		};
+		document.addEventListener( 'click', onChoice, { passive: true } );
+
 		// Any link inside an ad counts: the whole-ad link and links inside its blocks (buttons,
 		// linked images, text links). Left click, keyboard and modifier clicks fire 'click';
 		// a middle click (open in new tab) only fires 'auxclick'.
@@ -134,6 +173,7 @@
 			const ad = link && link.closest( '[data-ace-ad]' );
 			if ( ad ) {
 				push( 'click', ad, true, link.href );
+				google( 'ad_click', ad, { link_url: link.href, link_domain: link.hostname } );
 			}
 		};
 		document.addEventListener( 'click', onClick, { passive: true, capture: true } );

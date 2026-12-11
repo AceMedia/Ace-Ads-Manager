@@ -103,6 +103,19 @@ final class Ace_Ads_Analytics {
         ), ARRAY_A );
     }
 
+    /** Visitor choices (banner smaller or bigger, snow off or on) per ad. */
+    public static function choices( array $f ): array {
+        global $wpdb;
+        return (array) $wpdb->get_results( $wpdb->prepare(
+            "SELECT ad_id, SUM(event = 'collapse') collapse, SUM(event = 'expand') expand, SUM(event = 'snow_off') snow_off, SUM(event = 'snow_on') snow_on FROM %i WHERE event IN ('collapse','expand','snow_off','snow_on') AND created_at BETWEEN %s AND %s AND ( %d = 0 OR ad_id = %d ) GROUP BY ad_id ORDER BY ad_id",
+            Ace_Ads_Tracking::events_table(),
+            get_gmt_from_date( $f['from'] . ' 00:00:00' ),
+            get_gmt_from_date( $f['to'] . ' 23:59:59' ),
+            (int) $f['ad'],
+            (int) $f['ad']
+        ), ARRAY_A );
+    }
+
     public static function rate( int $part, int $whole ): string {
         return $whole ? number_format_i18n( 100 * $part / $whole, 2 ) . '%' : '—';
     }
@@ -191,6 +204,33 @@ final class Ace_Ads_Analytics {
                     <td><?php echo esc_html( get_the_title( (int) $row['ad_id'] ) ?: '#' . (int) $row['ad_id'] ); ?></td>
                     <td><?php echo '' !== $row['link_url'] ? '<code>' . esc_html( $row['link_url'] ) . '</code>' : esc_html__( '(not recorded)', 'ace-ads-manager' ); ?></td>
                     <td><?php echo esc_html( number_format_i18n( (int) $row['clicks'] ) ); ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+        <?php
+        $choices = self::choices( $f );
+        ?>
+        <h3><?php esc_html_e( 'Visitor choices', 'ace-ads-manager' ); ?></h3>
+        <p class="description"><?php esc_html_e( 'How often visitors made an ad smaller or bigger again, and turned the snow off or back on. Counted from version 0.11.0.', 'ace-ads-manager' ); ?></p>
+        <table class="widefat striped ace-ads-table">
+            <thead><tr>
+                <th><?php esc_html_e( 'Ad', 'ace-ads-manager' ); ?></th>
+                <th><?php esc_html_e( 'Made smaller', 'ace-ads-manager' ); ?></th>
+                <th><?php esc_html_e( 'Made bigger', 'ace-ads-manager' ); ?></th>
+                <th><?php esc_html_e( 'Snow off', 'ace-ads-manager' ); ?></th>
+                <th><?php esc_html_e( 'Snow on', 'ace-ads-manager' ); ?></th>
+            </tr></thead>
+            <tbody>
+            <?php if ( empty( $choices ) ) : ?>
+                <tr><td colspan="5"><?php esc_html_e( 'No choices recorded for this range.', 'ace-ads-manager' ); ?></td></tr>
+            <?php endif; ?>
+            <?php foreach ( $choices as $row ) : ?>
+                <tr>
+                    <td><?php echo esc_html( get_the_title( (int) $row['ad_id'] ) ?: '#' . (int) $row['ad_id'] ); ?></td>
+                    <?php foreach ( [ 'collapse', 'expand', 'snow_off', 'snow_on' ] as $k ) : ?>
+                        <td><?php echo esc_html( number_format_i18n( (int) $row[ $k ] ) ); ?></td>
+                    <?php endforeach; ?>
                 </tr>
             <?php endforeach; ?>
             </tbody>

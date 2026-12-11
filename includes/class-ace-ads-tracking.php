@@ -22,7 +22,10 @@ final class Ace_Ads_Tracking {
 
     const NS         = 'ace-ads/v1';
     const DB_VERSION = '4'; // 4: link_url, the link a click went to.
-    const EVENTS     = [ 'impression', 'viewable', 'click' ];
+    const EVENTS     = [ 'impression', 'viewable', 'click', 'collapse', 'expand', 'snow_off', 'snow_on' ];
+
+    /** Visitor choices: counted every time, kept in the events table only (no daily column). */
+    const CHOICES    = [ 'collapse', 'expand', 'snow_off', 'snow_on' ];
     const CRON       = 'ace_ads_prune_events';
 
     /** Max events accepted from one visitor per minute. */
@@ -161,6 +164,7 @@ final class Ace_Ads_Tracking {
             'endpoint'    => esc_url_raw( rest_url( self::NS . '/events' ) ),
             'impressions' => (bool) Ace_Ads_Manager_Settings::get( 'track_impressions', 1 ),
             'clicks'      => (bool) Ace_Ads_Manager_Settings::get( 'track_clicks', 1 ),
+            'ga'          => (bool) Ace_Ads_Manager_Settings::get( 'ga_events', 1 ),
             'post_id'     => (int) $context['post_id'],
             'view'        => (string) $context['view'],
             'post_type'   => (string) $context['post_type'],
@@ -228,10 +232,10 @@ final class Ace_Ads_Tracking {
             if ( ! in_array( $event, self::EVENTS, true ) || ! $ad_id ) {
                 continue;
             }
-            if ( 'click' === $event && ! Ace_Ads_Manager_Settings::get( 'track_clicks', 1 ) ) {
+            if ( ( 'click' === $event || in_array( $event, self::CHOICES, true ) ) && ! Ace_Ads_Manager_Settings::get( 'track_clicks', 1 ) ) {
                 continue;
             }
-            if ( 'click' !== $event && ! Ace_Ads_Manager_Settings::get( 'track_impressions', 1 ) ) {
+            if ( in_array( $event, [ 'impression', 'viewable' ], true ) && ! Ace_Ads_Manager_Settings::get( 'track_impressions', 1 ) ) {
                 continue;
             }
             $row = $page + [
@@ -274,8 +278,8 @@ final class Ace_Ads_Tracking {
         }
         $row['created_at'] = current_time( 'mysql', true );
 
-        // Clicks are never de-duplicated; impressions and viewable are, per page view.
-        if ( 'click' === $row['event'] ) {
+        // Clicks and choices are never de-duplicated; impressions and viewable are, per page view.
+        if ( 'click' === $row['event'] || in_array( $row['event'], self::CHOICES, true ) ) {
             $row['pageview'] = $row['pageview'] . ':' . substr( md5( (string) microtime( true ) . wp_rand() ), 0, 8 );
         }
         $inserted = $wpdb->query( $wpdb->prepare(
@@ -286,7 +290,11 @@ final class Ace_Ads_Tracking {
             return false;
         }
 
-        $column = [ 'impression' => 'impressions', 'viewable' => 'viewable', 'click' => 'clicks' ][ $row['event'] ];
+        $column = [ 'impression' => 'impressions', 'viewable' => 'viewable', 'click' => 'clicks' ][ $row['event'] ] ?? '';
+        if ( '' === $column ) {
+            do_action( 'ace_ads_event', $row['event'], $row['ad_id'], $row );
+            return true; // A visitor choice: the events table is its record.
+        }
         // $column comes from the fixed map above and is passed as an identifier.
         $wpdb->query( $wpdb->prepare(
             'INSERT INTO %i (day, ad_id, slot, rule_index, post_id, device, %i) VALUES (%s, %d, %s, %d, %d, %s, 1) ON DUPLICATE KEY UPDATE %i = %i + 1',

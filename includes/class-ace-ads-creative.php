@@ -165,6 +165,7 @@ final class Ace_Ads_Creative {
             if ( '' === $href || '#' === $href[0] || 0 === stripos( $href, 'javascript:' ) ) {
                 continue;
             }
+            $tags->set_attribute( 'href', Ace_Ads_Render::link_url( $href ) );
             $own  = preg_split( '/\s+/', strtolower( trim( (string) $tags->get_attribute( 'rel' ) ) ), -1, PREG_SPLIT_NO_EMPTY );
             $tags->set_attribute( 'rel', implode( ' ', array_unique( array_merge( $own, explode( ' ', $rel ) ) ) ) );
             if ( '' !== $target && null === $tags->get_attribute( 'target' ) ) {

@@ -332,6 +332,30 @@ final class Ace_Ads_Manager_Settings {
                 'help' => "Also fires the ace_ads_click action for site-level attribution.",
                 'default' => 1,
             ],
+            'link_params' => [
+                'tab' => "tracking",
+                'section' => "tracking-links",
+                'type' => "text",
+                'label' => "Add to ad links",
+                'help' => "Query parameters added to every link in an ad that goes to one of the sites below, e.g. rfr=5301014 for a referrer code or utm_source=news&utm_medium=display. A parameter the link already has is left as it is.",
+                'default' => "",
+            ],
+            'link_params_hosts' => [
+                'tab' => "tracking",
+                'section' => "tracking-links",
+                'type' => "text",
+                'label' => "Only for links to",
+                'help' => "Comma separated domains; their subdomains count too (paddypower.com covers promos.paddypower.com). Empty: every outside link.",
+                'default' => "",
+            ],
+            'ga_events' => [
+                'tab' => "tracking",
+                'section' => "tracking-links",
+                'type' => "checkbox",
+                'label' => "Send events to Google",
+                'help' => "Ad clicks and visitor choices (banner made smaller or bigger, snow off or on) also go to the page's Google tag (gtag) and dataLayer as ad_click, ad_collapse, ad_expand, ad_snow_off and ad_snow_on, under the site's own consent settings.",
+                'default' => 1,
+            ],
             'track_logged_in' => [
                 'tab' => "tracking",
                 'section' => "tracking-events",
@@ -430,6 +454,11 @@ final class Ace_Ads_Manager_Settings {
                 'id' => "tracking-events",
                 'title' => "Events",
                 'icon' => "chart-line",
+                'description' => "",
+            ], [
+                'id' => "tracking-links",
+                'title' => "Links and Google",
+                'icon' => "admin-links",
                 'description' => "",
             ], [
                 'id' => "tracking-retention",

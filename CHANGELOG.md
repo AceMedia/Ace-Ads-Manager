@@ -2,6 +2,12 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.11.0
+
+- New "Add to ad links" setting (Tracking > Links and Google): query parameters such as a referrer code (`rfr=…`) or UTM tags are added to every link in an ad that goes to the chosen sites. Parameters a link already has win. Filter: `ace_ads_link_url`.
+- New "Send events to Google": ad clicks and visitor choices go to the page's gtag or dataLayer as `ad_click`, `ad_collapse`, `ad_expand`, `ad_snow_off` and `ad_snow_on` (ad id, slot, page type, and for clicks the link), under the site's own consent settings.
+- Visitor choices are counted too: making a banner smaller or bigger and turning the snow off or on, each time it happens. Analytics shows them per ad under "Visitor choices", and the `ace_ads_event` action fires for each.
+
 ## 0.10.2
 
 - Frosted content: the light grey "Updated" times and "/" separators on post cards turned near invisible on the frosted white, and the dark grey "Updated" time on carousel slides on their pictures. Cards now use the brand dark green, slides white.

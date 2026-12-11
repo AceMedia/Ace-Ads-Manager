@@ -98,6 +98,7 @@ final class Ace_Ads_Render {
             return '';
         }
         $link       = empty( $context['decorative'] ) ? (string) get_post_meta( $ad_id, Ace_Ads_Manager::META_LINK, true ) : '';
+        $link       = '' !== $link ? self::link_url( $link ) : '';
         $code       = (string) get_post_meta( $ad_id, Ace_Ads_Manager::META_OFFER_CODE, true );
         $cta        = (string) get_post_meta( $ad_id, Ace_Ads_Manager::META_CTA, true ) ?: (string) Ace_Ads_Manager_Settings::get( 'cta_label', '' );
         $image_mode = (string) get_post_meta( $ad_id, Ace_Ads_Manager::META_IMAGE_MODE, true ) ?: 'background';
@@ -147,6 +148,29 @@ final class Ace_Ads_Render {
          * Final ad markup. Sites can restyle or wrap it (e.g. add a bet-link tracking attribute).
          */
         return (string) apply_filters( 'ace_ads_render_html', $html, $ad_id, $slot, $context );
+    }
+
+    /**
+     * A link with the "Add to ad links" parameters, when it goes to one of the chosen sites.
+     * Parameters the link already has win. Filter: ace_ads_link_url.
+     */
+    public static function link_url( string $url ): string {
+        $params = trim( (string) Ace_Ads_Manager_Settings::get( 'link_params', '' ), " ?&\t\n" );
+        $host   = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+        if ( '' !== $params && '' !== $host && preg_match( '#^https?://#i', $url ) ) {
+            $hosts = array_filter( array_map( static fn( $h ) => strtolower( trim( $h, " ./\t" ) ), explode( ',', (string) Ace_Ads_Manager_Settings::get( 'link_params_hosts', '' ) ) ) );
+            $own   = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+            $match = $hosts ? (bool) array_filter( $hosts, static fn( $h ) => $host === $h || str_ends_with( $host, '.' . $h ) ) : $host !== $own;
+            if ( $match ) {
+                wp_parse_str( $params, $add );
+                wp_parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $has );
+                $add = array_diff_key( $add, $has );
+                if ( $add ) {
+                    $url = add_query_arg( array_map( 'rawurlencode', $add ), $url );
+                }
+            }
+        }
+        return (string) apply_filters( 'ace_ads_link_url', $url );
     }
 
     /**
