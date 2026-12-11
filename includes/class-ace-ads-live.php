@@ -182,9 +182,10 @@ final class Ace_Ads_Live {
     }
 
     /**
-     * What visitors see has changed: retire cached ads and mark cached pages stale. With Ace Redis
-     * Cache each page is refreshed in the background when next visited, so the site is never
-     * rebuilt all at once. Other page caches can listen to ace_ads_live_changed.
+     * What visitors see has changed: retire cached ads, clear the busiest cached pages so they
+     * change at once, and mark the rest stale. With Ace Redis Cache a stale page is refreshed in
+     * the background when next visited, so the site is never rebuilt all at once. Other page
+     * caches can listen to ace_ads_live_changed.
      */
     public static function refresh(): void {
         Ace_Ads_Manager::instance()->bump_version();
@@ -192,6 +193,28 @@ final class Ace_Ads_Live {
         if ( $cache && is_callable( [ $cache, 'soft_purge_page_cache' ] ) ) {
             $cache->soft_purge_page_cache( true );
         }
+        if ( $cache && is_callable( [ $cache, 'purge_url' ] ) ) {
+            foreach ( self::busy_urls() as $url ) {
+                $cache->purge_url( $url );
+            }
+        }
         do_action( 'ace_ads_live_changed', self::setup() );
+    }
+
+    /** The home page, the biggest categories and the latest posts: what most visitors open. */
+    private static function busy_urls(): array {
+        $urls = [ home_url( '/' ) ];
+        if ( get_option( 'page_for_posts' ) ) {
+            $urls[] = get_permalink( (int) get_option( 'page_for_posts' ) );
+        }
+        $terms = get_terms( [ 'taxonomy' => 'category', 'orderby' => 'count', 'order' => 'DESC', 'number' => 30 ] );
+        foreach ( is_array( $terms ) ? $terms : [] as $term ) {
+            $urls[] = get_term_link( $term );
+        }
+        foreach ( get_posts( [ 'numberposts' => 60, 'fields' => 'ids' ] ) as $post_id ) {
+            $urls[] = get_permalink( $post_id );
+        }
+        /** Page addresses cleared at once when a setup goes up or comes down. */
+        return array_unique( array_filter( (array) apply_filters( 'ace_ads_live_refresh_urls', $urls ), 'is_string' ) );
     }
 }

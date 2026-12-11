@@ -2,6 +2,10 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.10.1
+
+- When a live setup goes up or comes down, the home page, the 30 biggest categories and the latest 60 posts are cleared from the page cache at once; the rest still refresh in the background. Filter: `ace_ads_live_refresh_urls`.
+
 ## 0.10.0
 
 - Put a setup live: Ads > Setups now has "Live for visitors". Pick a saved setup, an end date and, if needed, a start date and posts or pages to leave out. Everyone then sees it exactly as previewed: ads, lights, snow and page background. Its draft ads are published, and after the end it all comes down together and they go back to draft.
