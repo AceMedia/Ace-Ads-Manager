@@ -116,7 +116,7 @@ function OfferPanel() {
 				/>
 				<SelectControl
 					label={ __( 'Format', 'ace-ads-manager' ) }
-					help={ ( meta[ META.image ] || 'background' ) === 'creative' ? __( 'Build the ad from any blocks. The title is the link’s accessible name and the Link covers the whole creative.', 'ace-ads-manager' ) : undefined }
+					help={ ( meta[ META.image ] || 'background' ) === 'creative' ? __( 'Build the ad from any blocks. The Link covers the whole creative, and the Call to action is its link text for screen readers and search engines (the title if empty).', 'ace-ads-manager' ) : undefined }
 					value={ meta[ META.image ] || 'background' }
 					options={ [
 						{ value: 'background', label: __( 'Background behind the copy', 'ace-ads-manager' ) },

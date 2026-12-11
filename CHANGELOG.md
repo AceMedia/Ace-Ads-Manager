@@ -2,6 +2,10 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.9.6
+
+- HTML ads use the Call to action field as the link text for screen readers and search engines, falling back to the title. Internal ad titles no longer reach the page.
+
 ## 0.9.5
 
 - Fix: the page background could go missing. Older browsers (Chrome before 113, Safari before 17) dropped it along with its fallback colour, and ad blockers stopped the stylesheet that draws it. It is now a plain image address, and the stylesheet is printed in the page while a page background shows.

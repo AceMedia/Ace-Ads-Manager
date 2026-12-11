@@ -90,9 +90,10 @@ final class Ace_Ads_Creative {
         $html .= ' aria-label="' . esc_attr__( 'Advertisement', 'ace-ads-manager' ) . '">';
         $html .= '<div class="ace-ad__creative">' . $copy . '</div>'; // Block content, rendered as post content is.
         if ( $link ) {
-            $label = trim( wp_strip_all_tags( get_the_title( $ad ) ) );
+            // The link text readers and search engines get: the ad's call to action, else its title.
+            $label = trim( (string) get_post_meta( $ad->ID, Ace_Ads_Manager::META_CTA, true ) ) ?: trim( wp_strip_all_tags( get_the_title( $ad ) ) );
             if ( $target ) {
-                /* translators: %s: ad title. */
+                /* translators: %s: the ad's call to action or title. */
                 $label = sprintf( __( '%s (opens in a new tab)', 'ace-ads-manager' ), $label );
             }
             $html .= '<a class="ace-ad__creative-link" href="' . esc_url( $link ) . '" rel="' . esc_attr( $rel ) . '"' . $target . ' aria-label="' . esc_attr( $label ) . '"></a>';
