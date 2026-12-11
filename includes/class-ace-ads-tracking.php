@@ -139,7 +139,15 @@ final class Ace_Ads_Tracking {
         if ( ! Ace_Ads_Manager::has_work() ) {
             return; // Nothing published and no preview: add nothing to the page.
         }
-        wp_enqueue_style( 'ace-ads', ACE_ADS_URL . 'assets/css/ads.css', [], ACE_ADS_VERSION );
+        // With a page background on, this file styles the page itself (backdrop, frosted content).
+        // Print it in the page: filter lists block any address containing "-ads-manager/", which
+        // left those visitors with no background.
+        $css = '' !== Ace_Ads_Creative::page_background_style() ? (string) file_get_contents( ACE_ADS_PATH . 'assets/css/ads.css' ) : '';
+        wp_register_style( 'ace-ads', '' !== $css ? false : ACE_ADS_URL . 'assets/css/ads.css', [], ACE_ADS_VERSION );
+        wp_enqueue_style( 'ace-ads' );
+        if ( '' !== $css ) {
+            wp_add_inline_style( 'ace-ads', $css );
+        }
 
         if ( ! Ace_Ads_Manager_Settings::get( 'track_impressions', 1 ) && ! Ace_Ads_Manager_Settings::get( 'track_clicks', 1 ) ) {
             return;

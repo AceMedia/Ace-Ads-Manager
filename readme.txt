@@ -4,7 +4,7 @@ Tags: ads, advertising, block, placement, banners
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.9.4
+Stable tag: 0.9.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,6 +29,9 @@ Part of the Ace plugin family (Ace Crawl Enhancer, Ace Redis Cache, Ace Communit
 Open an issue on the plugin's GitHub repository.
 
 == Changelog ==
+
+= 0.9.5 =
+* Fix: the page background went missing in older browsers and when an ad blocker stopped the plugin's stylesheet.
 
 = 0.9.4 =
 * Plugin Check clean-up: prepared queries with identifier placeholders, translator comments and escaped output. Tested up to WordPress 7.2.

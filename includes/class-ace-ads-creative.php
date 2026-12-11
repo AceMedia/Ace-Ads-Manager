@@ -588,9 +588,11 @@ JS;
     /**
      * Inline custom properties for the page background, or '' when none shows. A skin is the
      * background while it shows, so the page background steps aside. A WebP sibling made by an
-     * image optimiser (same path, extension swapped for .webp) is offered first through image-set().
+     * image optimiser (same path, extension swapped for .webp) is used when there is one. A plain
+     * url(), not image-set(): a browser that cannot read image-set( type() ) inside a custom
+     * property drops the whole background, colour included (Chrome before 113, Safari before 17).
      */
-    private static function page_background_style(): string {
+    public static function page_background_style(): string {
         static $style = null;
         if ( null !== $style ) {
             return $style;
@@ -608,7 +610,7 @@ JS;
         $file  = (string) get_attached_file( $id );
         $webp  = preg_replace( '/\.(jpe?g|png)$/i', '.webp', $file );
         if ( $webp !== $file && file_exists( $webp ) && file_exists( $file ) ) {
-            $image = 'image-set(url(' . esc_url( preg_replace( '/\.(jpe?g|png)$/i', '.webp', $url ) ) . ') type("image/webp"),' . $image . ' type("' . esc_attr( (string) get_post_mime_type( $id ) ) . '"))';
+            $image = 'url(' . esc_url( preg_replace( '/\.(jpe?g|png)$/i', '.webp', $url ) ) . ')';
         }
         $style = '--ace-ads-page-bg:' . $image . ';--ace-ads-page-bg-pos:'
             . self::css_length( (string) Ace_Ads_Manager_Settings::get( 'deco_page_bg_position', '' ), '25% 40%' );

@@ -275,7 +275,7 @@ html.ace-ads-no-snow .ace-ads-snow-canvas {
 .ace-ads-lights {
 	--h: var(--ace-ads-lights-h, 16px);
 	position: sticky;
-	top: var(--ace-ads-lights-top, 0px);
+	top: calc(var(--wp-admin--admin-bar--height, 0px) + var(--ace-ads-lights-top, 0px)); // Below the admin bar when signed in.
 	z-index: 50;
 	height: var(--h);
 	margin: 0 0 calc(-1 * var(--h)) !important;
