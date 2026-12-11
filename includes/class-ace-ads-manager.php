@@ -43,6 +43,7 @@ final class Ace_Ads_Manager {
         require_once ACE_ADS_PATH . 'includes/class-ace-ads-render.php';
         require_once ACE_ADS_PATH . 'includes/class-ace-ads-tracking.php';
         require_once ACE_ADS_PATH . 'includes/class-ace-ads-creative.php';
+        require_once ACE_ADS_PATH . 'includes/class-ace-ads-live.php';
         foreach ( [ 'setups', 'blocks' ] as $optional ) { // Setups panel and ad-building blocks.
             if ( file_exists( ACE_ADS_PATH . "includes/class-ace-ads-{$optional}.php" ) ) {
                 require_once ACE_ADS_PATH . "includes/class-ace-ads-{$optional}.php";
@@ -53,6 +54,7 @@ final class Ace_Ads_Manager {
         new Ace_Ads_Render();
         new Ace_Ads_Tracking();
         new Ace_Ads_Creative();
+        Ace_Ads_Live::register();
         if ( class_exists( 'Ace_Ads_Setups' ) ) {
             new Ace_Ads_Setups();
         }
@@ -268,7 +270,7 @@ final class Ace_Ads_Manager {
         static $work = null;
         if ( null === $work ) {
             $counts = wp_count_posts( self::POST_TYPE );
-            $work   = ( isset( $counts->publish ) && (int) $counts->publish > 0 ) || null !== Ace_Ads_Creative::active_setup();
+            $work   = ( isset( $counts->publish ) && (int) $counts->publish > 0 ) || null !== Ace_Ads_Creative::active_setup() || null !== Ace_Ads_Live::setup();
             $work   = (bool) apply_filters( 'ace_ads_has_work', $work );
         }
         return $work;

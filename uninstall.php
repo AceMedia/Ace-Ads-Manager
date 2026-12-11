@@ -12,3 +12,4 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 
 delete_option( 'ace_ads_options' );
 delete_option( 'ace_ads_version' );
+delete_option( 'ace_ads_live_setup' );

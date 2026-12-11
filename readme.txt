@@ -4,7 +4,7 @@ Tags: ads, advertising, block, placement, banners
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.9.6
+Stable tag: 0.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,6 +29,9 @@ Part of the Ace plugin family (Ace Crawl Enhancer, Ace Redis Cache, Ace Communit
 Open an issue on the plugin's GitHub repository.
 
 == Changelog ==
+
+= 0.10.0 =
+* Put a saved setup live for every visitor between two dates: ads, lights, snow and background together, and all down together at the end.
 
 = 0.9.6 =
 * HTML ads use the Call to action as their link text, so an internal ad title no longer reaches the page.

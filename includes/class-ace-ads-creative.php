@@ -36,6 +36,9 @@ final class Ace_Ads_Creative {
      */
     private static $setup = null;
 
+    /** Whether the active setup is the one live for visitors (Ace_Ads_Live) rather than a preview. */
+    private static $live = false;
+
     const SETUPS_OPTION = 'ace_ads_setups';
 
     /** Market forced by a preview link ('uk' or 'row'), '' to detect. */
@@ -187,7 +190,7 @@ final class Ace_Ads_Creative {
      * remembered. A tiny inline script applies a remembered choice before paint, so nothing shifts.
      */
     public static function collapsible( int $ad_id, int $to, string $slot, array $context, string $full ): string {
-                $placed = self::$setup && in_array( $ad_id, array_map( 'intval', self::$setup['slots'] ), true );
+        $placed = self::$setup && ! self::$live && in_array( $ad_id, array_map( 'intval', self::$setup['slots'] ), true );
         if ( $to === $ad_id || Ace_Ads_Manager::POST_TYPE !== get_post_type( $to ) || ! ( Ace_Ads_Manager::is_live( $to ) || $placed ) ) {
             return $full;
         }
@@ -199,7 +202,7 @@ final class Ace_Ads_Creative {
         $id  = 'ace-ad-collapsible-' . $key;
         self::enqueue_collapse();
         $start = self::$setup && ! empty( self::$setup['collapsed'] );
-        return '<div class="ace-ad-collapsible' . ( $start ? ' is-collapsed' : '' ) . '" id="' . esc_attr( $id ) . '" data-ace-collapse="' . esc_attr( $key ) . '"' . ( self::$setup ? ' data-ace-collapse-demo="1"' : '' ) . '>'
+        return '<div class="ace-ad-collapsible' . ( $start ? ' is-collapsed' : '' ) . '" id="' . esc_attr( $id ) . '" data-ace-collapse="' . esc_attr( $key ) . '"' . ( self::$setup && ! self::$live ? ' data-ace-collapse-demo="1"' : '' ) . '>'
             . '<div class="ace-ad-collapsible__full">' . $full . '</div>'
             . '<div class="ace-ad-collapsible__slim">' . $slim . '</div>'
             . self::snow_button()
@@ -380,7 +383,7 @@ final class Ace_Ads_Creative {
             $classes[] = 'ace-ads-has-skin';
         }
         // A setup is being previewed (demo link or preview): themes can scope preview-only layout to it.
-        if ( self::$setup ) {
+        if ( self::$setup && ! self::$live ) {
             $classes[] = 'ace-ads-setup-active';
             if ( ! empty( self::$setup['id'] ) ) {
                 $classes[] = 'ace-ads-setup-' . sanitize_html_class( (string) self::$setup['id'] );
@@ -704,9 +707,9 @@ JS;
 
     // ---------------------------------------------------------------- setups and previews
 
-    /** The active setup (see self::$setup), or null. */
+    /** The setup being previewed, or null. The one live for visitors is Ace_Ads_Live::setup(). */
     public static function active_setup(): ?array {
-        return self::$setup;
+        return self::$live ? null : self::$setup;
     }
 
     public static function preview_ad(): int {
@@ -721,6 +724,9 @@ JS;
         $ad_id = (int) self::$setup['slots'][ $slot ];
         if ( ! $ad_id || Ace_Ads_Manager::POST_TYPE !== get_post_type( $ad_id ) ) {
             return '';
+        }
+        if ( self::$live && ! Ace_Ads_Manager::is_live( $ad_id ) ) {
+            return ''; // Only previews show drafts and ads outside their dates.
         }
         $context               = array_merge( Ace_Ads_Render::context_for( $slot, $block_context ), $extra );
         $context['rule_index'] = -1;
@@ -811,7 +817,11 @@ JS;
             }
             $clean[ $setup['id'] ] = $setup;
         }
+        $was = get_option( self::SETUPS_OPTION, [] );
         update_option( self::SETUPS_OPTION, array_values( $clean ), false );
+        if ( Ace_Ads_Live::config() && array_values( $clean ) !== $was ) {
+            Ace_Ads_Live::refresh(); // The live setup may have changed.
+        }
         return $clean;
     }
 
@@ -916,6 +926,9 @@ JS;
             }
         }
         if ( ! $setup ) {
+            // No preview: the live setup, if one is on. A normal page, so cached, indexed and tracked.
+            self::$setup = Ace_Ads_Live::for_request();
+            self::$live  = null !== self::$setup;
             return;
         }
         if ( ! self::$preview ) {

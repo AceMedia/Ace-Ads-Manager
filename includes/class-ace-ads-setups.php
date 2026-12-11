@@ -249,8 +249,24 @@ class Ace_Ads_Setups {
 		}
 	}
 
-	/** Handle the Delete button (no JS needed). */
+	/** Handle the Put live, Take down and Delete buttons (no JS needed). */
 	public function admin_actions(): void {
+		if ( isset( $_POST['ace_ads_live_go'] ) || isset( $_POST['ace_ads_live_stop'] ) ) {
+			check_admin_referer( 'ace_ads_live' );
+			if ( ! self::can_go_live() ) {
+				wp_die( esc_html__( 'You cannot publish ads.', 'ace-ads-manager' ), 403 );
+			}
+			$result = 'down';
+			if ( isset( $_POST['ace_ads_live_go'] ) ) {
+				$field = static fn( string $key ): string => isset( $_POST[ $key ] ) && is_scalar( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above.
+				$done  = Ace_Ads_Live::go( sanitize_key( $field( 'ace_ads_live_setup' ) ), $field( 'ace_ads_live_from' ), $field( 'ace_ads_live_to' ), explode( ',', $field( 'ace_ads_live_exclude' ) ) );
+				$result = is_wp_error( $done ) ? 'dates' : 'up';
+			} else {
+				Ace_Ads_Live::stop();
+			}
+			wp_safe_redirect( add_query_arg( 'live', $result, menu_page_url( 'ace-ads-setups', false ) ) );
+			exit;
+		}
 		if ( ! isset( $_POST['ace_ads_setup_delete'] ) ) {
 			return;
 		}
@@ -264,6 +280,63 @@ class Ace_Ads_Setups {
 		Ace_Ads_Creative::save_setups( $list );
 		wp_safe_redirect( add_query_arg( 'deleted', 1, menu_page_url( 'ace-ads-setups', false ) ) );
 		exit;
+	}
+
+	/** Going live publishes ads, so it needs the right to publish as well as to edit others' ads. */
+	private static function can_go_live(): bool {
+		return current_user_can( 'edit_others_posts' ) && current_user_can( 'publish_posts' );
+	}
+
+	/** What is live, and the form that puts a setup live or takes it down. */
+	private static function live_panel( array $setups ): void {
+		$config = Ace_Ads_Live::config();
+		$name   = $config ? ( $setups[ $config['id'] ]['name'] ?? $config['id'] ) : '';
+		$notice = isset( $_GET['live'] ) ? sanitize_key( wp_unslash( $_GET['live'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+		$texts  = [
+			'up'    => __( 'Saved. Cached pages catch up as they are next visited.', 'ace-ads-manager' ),
+			'down'  => __( 'Taken down. Cached pages catch up as they are next visited.', 'ace-ads-manager' ),
+			'dates' => __( 'Not saved: pick a setup and an end date in the future, after the start.', 'ace-ads-manager' ),
+		];
+		if ( isset( $texts[ $notice ] ) ) {
+			echo '<div class="notice notice-' . ( 'dates' === $notice ? 'error' : 'success' ) . ' is-dismissible"><p>' . esc_html( $texts[ $notice ] ) . '</p></div>';
+		}
+		echo '<h2>' . esc_html__( 'Live for visitors', 'ace-ads-manager' ) . '</h2><p>';
+		if ( ! $config ) {
+			esc_html_e( 'No setup is live.', 'ace-ads-manager' );
+		} elseif ( Ace_Ads_Live::setup() ) {
+			/* translators: 1: setup name, 2: end date. */
+			echo '<strong>' . esc_html( sprintf( __( '%1$s is live until %2$s.', 'ace-ads-manager' ), $name, str_replace( 'T', ' ', $config['end'] ) ) ) . '</strong>';
+		} else {
+			/* translators: 1: setup name, 2: start date, 3: end date. */
+			echo esc_html( sprintf( __( '%1$s is set for %2$s to %3$s and is not showing now.', 'ace-ads-manager' ), $name, str_replace( 'T', ' ', $config['start'] ), str_replace( 'T', ' ', $config['end'] ) ) );
+		}
+		echo '</p>';
+		if ( ! self::can_go_live() ) {
+			return;
+		}
+		?>
+		<form method="post">
+			<?php wp_nonce_field( 'ace_ads_live' ); ?>
+			<p>
+				<label><?php esc_html_e( 'Setup', 'ace-ads-manager' ); ?>
+					<select name="ace_ads_live_setup">
+						<?php foreach ( $setups as $id => $setup ) : ?>
+							<option value="<?php echo esc_attr( $id ); ?>" <?php selected( $config['id'] ?? '', $id ); ?>><?php echo esc_html( '' !== $setup['name'] ? $setup['name'] : $id ); ?></option>
+						<?php endforeach; ?>
+					</select></label>
+				<label><?php esc_html_e( 'Start (empty: now)', 'ace-ads-manager' ); ?> <input type="datetime-local" name="ace_ads_live_from" value="<?php echo esc_attr( $config['start'] ?? '' ); ?>"></label>
+				<label><?php esc_html_e( 'End', 'ace-ads-manager' ); ?> <input type="datetime-local" name="ace_ads_live_to" required value="<?php echo esc_attr( $config['end'] ?? '' ); ?>"></label>
+				<label><?php esc_html_e( 'Never on these post or page IDs', 'ace-ads-manager' ); ?> <input type="text" name="ace_ads_live_exclude" class="regular-text" placeholder="12, 34" value="<?php echo esc_attr( implode( ', ', $config['exclude'] ?? [] ) ); ?>"></label>
+			</p>
+			<p>
+				<button type="submit" class="button button-primary" name="ace_ads_live_go" value="1"><?php echo esc_html( $config ? __( 'Update live setup', 'ace-ads-manager' ) : __( 'Put live', 'ace-ads-manager' ) ); ?></button>
+				<?php if ( $config ) : ?>
+					<button type="submit" class="button" name="ace_ads_live_stop" value="1" formnovalidate><?php esc_html_e( 'Take down now', 'ace-ads-manager' ); ?></button>
+				<?php endif; ?>
+			</p>
+			<p class="description"><?php esc_html_e( 'Everyone sees the whole setup: ads, lights, snow and background. Draft ads in it are published, all of its ads take these dates (site time), and everything comes down together after the end.', 'ace-ads-manager' ); ?></p>
+		</form>
+		<?php
 	}
 
 	public function admin_page(): void {
@@ -283,6 +356,12 @@ class Ace_Ads_Setups {
 				<li><?php esc_html_e( 'Pick ads, variants and market, Preview, then Save as new to keep it.', 'ace-ads-manager' ); ?></li>
 				<li><?php esc_html_e( 'Copy demo link gives a signed link anyone can open for 7 days.', 'ace-ads-manager' ); ?></li>
 			</ol>
+			<?php
+			if ( $setups ) {
+				self::live_panel( $setups );
+				echo '<h2>' . esc_html__( 'Saved setups', 'ace-ads-manager' ) . '</h2>';
+			}
+			?>
 			<?php if ( ! $setups ) : ?>
 				<p><em><?php esc_html_e( 'No setups saved yet.', 'ace-ads-manager' ); ?></em></p>
 			<?php else : ?>

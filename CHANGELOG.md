@@ -2,6 +2,12 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.10.0
+
+- Put a setup live: Ads > Setups now has "Live for visitors". Pick a saved setup, an end date and, if needed, a start date and posts or pages to leave out. Everyone then sees it exactly as previewed: ads, lights, snow and page background. Its draft ads are published, and after the end it all comes down together and they go back to draft.
+- `wp ace-ads live <setup> --end=<date>` does the same from the command line; `--stop` takes it down.
+- With Ace Redis Cache, cached pages are refreshed in the background as they are visited when a setup goes up or comes down, and cached blocks are kept apart from the ones without it.
+
 ## 0.9.6
 
 - HTML ads use the Call to action field as the link text for screen readers and search engines, falling back to the title. Internal ad titles no longer reach the page.

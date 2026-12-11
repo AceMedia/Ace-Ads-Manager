@@ -11,6 +11,8 @@
  *
  *   wp ace-ads preview-url <id> [--url=<page>] [--hours=<n>] [--market=<uk|row>] [--slot=<slug>]
  *       Signed link that shows one ad (draft or live) in its rule slots, uncached, unindexed and untracked.
+ *   wp ace-ads live [<setup> --end=<date> [--start=<date>] [--exclude=<ids>] | --stop]
+ *       Puts a saved setup live for every visitor between two dates, or takes it down.
  *
  * @package Ace_Ads_Manager
  */
@@ -112,5 +114,42 @@ final class Ace_Ads_CLI {
         }
         $hours = max( 1, min( 24 * 30, (int) ( $assoc['hours'] ?? 24 ) ) );
         WP_CLI::line( Ace_Ads_Creative::preview_url( $id, (string) ( $assoc['url'] ?? '' ), $hours * HOUR_IN_SECONDS, (string) ( $assoc['market'] ?? '' ), (string) ( $assoc['slot'] ?? '' ) ) );
+    }
+
+    /**
+     * Put a saved setup live for every visitor between two dates (site time), take it down, or
+     * show what is live. Going live publishes the setup's draft ads.
+     *
+     * ## OPTIONS
+     *
+     * [<setup>]
+     * : Setup id to put live.
+     *
+     * [--end=<date>]
+     * : Last minute it shows, e.g. 2027-01-01T23:59.
+     *
+     * [--start=<date>]
+     * : First minute it shows. Now when omitted.
+     *
+     * [--exclude=<ids>]
+     * : Comma separated post or page IDs that never show it.
+     *
+     * [--stop]
+     * : Take the live setup down now.
+     */
+    public function live( array $args, array $assoc ): void {
+        if ( isset( $assoc['stop'] ) ) {
+            Ace_Ads_Live::stop();
+            WP_CLI::success( 'Nothing is live.' );
+            return;
+        }
+        if ( isset( $args[0] ) ) {
+            $done = Ace_Ads_Live::go( sanitize_key( $args[0] ), (string) ( $assoc['start'] ?? '' ), (string) ( $assoc['end'] ?? '' ), explode( ',', (string) ( $assoc['exclude'] ?? '' ) ) );
+            if ( is_wp_error( $done ) ) {
+                WP_CLI::error( $done );
+            }
+        }
+        $config = Ace_Ads_Live::config();
+        WP_CLI::line( $config ? (string) wp_json_encode( $config + [ 'showing' => null !== Ace_Ads_Live::setup() ] ) : 'Nothing is live.' );
     }
 }
