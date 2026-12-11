@@ -11,7 +11,7 @@
     "watch:css": "sass styles/scss/admin.scss:assets/css/admin.css styles/scss/ads.scss:assets/css/ads.css styles/scss/setups-panel.scss:assets/css/setups-panel.css --style=expanded --watch",
     "lint:js": "wp-scripts lint-js src",
     "lint:php": "find . -path ./node_modules -prune -o -name '*.php' -print0 | xargs -0 -n1 php8.4 -l",
-    "plugin-zip": "wp-scripts plugin-zip"
+    "plugin-zip": "wp-scripts plugin-zip && rm -rf .zip-stage && mkdir -p .zip-stage/unpacked && unzip -q ace-ads-manager.zip -d .zip-stage/unpacked && rm ace-ads-manager.zip && if [ \"$(ls -A .zip-stage/unpacked | wc -l)\" = 1 ] && [ -d .zip-stage/unpacked/ace-ads-manager ]; then mv .zip-stage/unpacked/ace-ads-manager .zip-stage/ace-ads-manager; else mv .zip-stage/unpacked .zip-stage/ace-ads-manager; fi && (cd .zip-stage && zip -qrX ../ace-ads-manager.zip ace-ads-manager) && rm -rf .zip-stage"
   },
   "devDependencies": {
     "@wordpress/scripts": "^27.9.0",
