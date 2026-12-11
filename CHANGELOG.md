@@ -2,6 +2,10 @@
 
 Plain-English record of what changed in each release. Dates are when the version was pushed.
 
+## 0.10.2
+
+- Frosted content: the light grey "Updated" times and "/" separators on post cards turned near invisible on the frosted white, and the dark grey "Updated" time on carousel slides on their pictures. Cards now use the brand dark green, slides white.
+
 ## 0.10.1
 
 - When a live setup goes up or comes down, the home page, the 30 biggest categories and the latest 60 posts are cleared from the page cache at once; the rest still refresh in the background. Filter: `ace_ads_live_refresh_urls`.

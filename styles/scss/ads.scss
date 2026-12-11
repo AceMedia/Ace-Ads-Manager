@@ -650,3 +650,18 @@ body.ace-ads-frost {
 html.pp-dark-mode .ace-ads-over-banner {
 	background: rgba(0, 0, 0, .5) !important;
 }
+
+// Frosted cards make the theme's light grey meta text (an "Updated" time, the "/" between
+// author, category and time) vanish on white, and the dark grey "Updated" time vanishes on a
+// carousel slide's picture. Brand dark green on the cards, white on slides like their other meta.
+body.ace-ads-frost .wp-block-post:not(.swiper-slide) {
+	:is(.has-lightgrey-color, .ace-te-updated-time, .ace-te-updated-time *) {
+		color: color-mix(in srgb, var(--wp--preset--color--tertiary, #004833) 75%, transparent) !important;
+	}
+}
+
+body.ace-ads-frost .swiper-slide {
+	:is(.ace-te-updated-time, .ace-te-updated-time *) {
+		color: rgba(255, 255, 255, .85) !important;
+	}
+}
